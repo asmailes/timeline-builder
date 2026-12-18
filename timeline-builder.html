@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timeline Builder</title>
+<meta name="claude:search" content="A timeline maker for project managers. Enter or paste events and dates from a spreadsheet, choose a milestone line or Gantt layout, set brand fonts, colors and key categories, then export a PNG, SVG or HTML timeline. Looks like a two-panel editor with a settings sidebar beside a live preview on a dotted canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..650&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edeff6;--dot:#c8cee0;--pn:#fff;--fld:#fff;--tx:#0f1530;--mu:#5e6785;--bd:#dadfeb;--ac:#112acf;--acx:#fff;--soft:#edf0ff;--seg:#e1e5f1;--bad:#d92d20;--sheet:0 1px 0 rgba(15,21,48,.06),0 22px 44px -20px rgba(15,21,48,.38);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0d18;--dot:#222942;--pn:#11162a;--fld:#0d1122;--tx:#e7eaf8;--mu:#8c95b3;--bd:#252c45;--ac:#8ea2ff;--acx:#0a0f24;--soft:#1b2347;--seg:#1a2038;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0d18;--dot:#222942;--pn:#11162a;--fld:#0d1122;--tx:#e7eaf8;--mu:#8c95b3;--bd:#252c45;--ac:#8ea2ff;--acx:#0a0f24;--soft:#1b2347;--seg:#1a2038;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:500px 1fr;min-height:100vh}
+aside{background:var(--pn);border-right:1px solid var(--bd);padding:26px 26px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
+main{padding:24px 32px 40px;min-width:0;background:radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg)}
+h1{font:700 26px/1.05 "Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.025em;margin:0 0 6px}
+p.s{margin:0;color:var(--mu);font-size:12.5px}
+details.sec{border-top:1px solid var(--bd);margin-top:20px;padding-top:4px}
+details.sec:first-of-type{margin-top:22px}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-weight:650;font-size:14px;border-radius:4px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:7px;height:7px;border-right:1.6px solid var(--mu);border-bottom:1.6px solid var(--mu);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sb{padding:2px 0 8px}
+label{display:block;font-size:12px;color:var(--mu);margin:12px 0 4px;font-weight:500}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--fld);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;min-width:0;transition:border-color .12s,background .12s}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd))}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-color:var(--ac)}
+input[type=color]{padding:2px;height:34px;width:100%;cursor:pointer}
+input[type=checkbox]{accent-color:var(--ac);width:15px;height:15px}
+button{cursor:pointer;font-weight:550}
+button:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
+button:active{background:var(--soft)}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--acx)}
+button:disabled{opacity:.45;cursor:default;background:var(--fld);border-color:var(--bd)}
+button.p:hover{background:var(--ac);filter:brightness(1.12)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}select{max-width:100%}
+.g2 input:not([type=color]){width:100%}
+.crow{display:grid;grid-template-columns:38px 1fr auto 24px;gap:8px;align-items:center;margin-bottom:6px}.crow input[type=color]{height:34px;width:38px}.crow input:not([type]){width:100%}.ck{display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap;font-size:12px}.ck input{width:auto}
+.row{display:grid;grid-template-columns:minmax(60px,1fr) 118px 118px 78px 22px;gap:5px;margin-bottom:4px}
+.row input,.row select{width:100%;padding:4px 6px;font-size:12px;border-radius:5px;font-variant-numeric:tabular-nums}
+.row.h{font-size:11.5px;color:var(--mu);font-weight:500;margin-bottom:6px}
+.dt{position:relative;display:block}.dt input:not([type=date]){padding-right:24px}
+.cal{position:absolute;right:3px;top:calc(50% - 11px);width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);display:grid;place-items:center;border-radius:5px}.cal:hover{background:var(--soft);color:var(--ac);border:0}
+.row input.bad,.sb input.bad{border-color:var(--bad)}
+.cal-pop{position:fixed;z-index:50;width:252px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);padding:10px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ch b{font-weight:650}.ch button{width:28px;height:28px;padding:0}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cg i{font-style:normal;font-size:11px;color:var(--mu);padding:3px 0}
+.cg button{padding:0;height:30px;border:0;background:none;border-radius:6px;font-weight:450;font-variant-numeric:tabular-nums}.cg button:hover{background:var(--soft)}
+.cg button.o{color:var(--mu);opacity:.55}.cg button.t{box-shadow:inset 0 0 0 1px var(--ac)}.cg button.s,.cg button.s:hover{background:var(--ac);color:var(--acx)}
+.cf{display:flex;justify-content:space-between;margin-top:8px}.cf button{font-size:12px;padding:3px 10px}
+.x{border:0;background:none;color:var(--mu);padding:0;border-radius:5px}.x:hover{background:var(--soft);color:var(--tx);border:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.tb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.seg{display:inline-flex;padding:3px;background:var(--seg);border-radius:9px;gap:2px}
+.seg button{border:0;background:none;padding:6px 16px;border-radius:6px;color:var(--mu)}
+.seg button:hover{background:none;color:var(--tx)}
+.seg button[aria-pressed=true]{background:var(--pn);color:var(--tx);box-shadow:0 1px 2px rgba(15,21,48,.18)}
+.exp{display:flex;gap:8px;flex-wrap:wrap}
+#stage{background:#fff;border:1px solid var(--bd);border-radius:3px;overflow:auto;box-shadow:var(--sheet)}
+#stage svg{display:block;width:100%;height:auto;min-width:760px}
+.cap{margin-top:20px;max-width:70ch}
+#msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
+@media(max-width:900px){body{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<aside>
+<h1>Timeline builder</h1>
+<p class="s">Build a timeline from a table, then export it.</p>
+<details class="sec" open><summary>Layout</summary><div class="sb"><div class="g3">
+
+<div><label>Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
+<div><label>Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
+<div><label>Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
+</div>
+<div class="g2"><div><label>Title</label><input id="title"></div><div><label>Subtitle</label><input id="sub"></div></div>
+<div class="g2" id="rng"><div><label>Timeline starts</label><span class="dt"><input data-r="rs" placeholder="auto" aria-label="Timeline starts"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div><div><label>Timeline ends</label><span class="dt"><input data-r="re" placeholder="auto" aria-label="Timeline ends"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div></div>
+<div class="bar" style="margin-top:8px"><button type="button" id="fit">Fit to events</button></div>
+<p class="s" style="margin-top:6px">Leave blank to fit all events. Events that run past either date are cut off with an arrow; events entirely outside are hidden.</p></div></details>
+<details class="sec" open><summary>Categories and key</summary><div class="sb"><p class="s">Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.</p>
+<div id="cats" style="margin-top:8px"></div>
+<div class="bar"><button id="addcat">Add category</button></div></div></details>
+<details class="sec" open><summary>Events</summary><div class="sb"><div class="row h"><span>Event</span><span>Start</span><span>End (optional)</span><span>Status</span><span></span></div>
+<div id="rows"></div>
+<div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
+<label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status.</label>
+<textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned"></textarea>
+<div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
+<details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><input id="font" list="fl"></div><div><label>Secondary font</label><input id="font2" list="fl"></div><div><label>Presets</label><select id="preset"></select></div></div>
+<datalist id="fl"><option>Calibri</option><option>Arial</option><option>Segoe UI</option><option>Georgia</option><option>Verdana</option><option>Helvetica</option><option>Trebuchet MS</option><option>Times New Roman</option></datalist>
+<div class="g3">
+<div><label>Brand / axis</label><input type="color" id="c_pri"></div>
+
+
+
+<div><label>Text</label><input type="color" id="c_tx"></div>
+<div><label>Background</label><input type="color" id="c_bg"></div>
+</div></div></details>
+<details class="sec"><summary>Save &amp; restore</summary><div class="sb"><p class="s">Save your events and settings, then reopen them later to edit and regenerate the timeline.</p>
+<div class="bar"><button id="sv">Save project file</button><button id="op">Open project file</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
+<label>Project key (copy to keep it, paste to restore)</label>
+<textarea id="key" placeholder="TL1:…" style="height:60px"></textarea>
+<div class="bar"><button id="gk">Get key</button><button id="lk">Load key</button></div></div></details>
+</aside>
+<main>
+<div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option></select><div class="exp"><button class="p" id="e_png">PNG for PowerPoint</button><button id="e_svg">SVG</button><button id="e_html">HTML for web</button></div></div>
+<div id="stage"></div>
+<p class="s cap">PNG drops straight into PowerPoint. In PowerPoint, an SVG can be converted to editable shapes (right-click, then Convert to Shape). Custom fonts show only where they are installed.</p>
+<div id="msg" role="status"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const PRESETS={"Brand":["#112ACF","#008820","#199EFF","#6B6B6B","#6B6B6B","#FFFFFF","#F0F0F0"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
+const ST={font:"Denim",font2:"Greed Wide",rs:"",re:"",cats:[{n:"Done",c:"#008820",d:0},{n:"Planned",c:"#199EFF",d:0},{n:"Expected",c:"#6B6B6B",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
+ c:{pri:"#112ACF",done:"#008820",plan:"#199EFF",exp:"#6B6B6B",tx:"#6B6B6B",bg:"#FFFFFF",alt:"#F0F0F0"},
+ rows:[["Kickoff","2026-01-12","","Done"],["Discovery","2026-01-19","2026-03-06","Done"],["Design sign-off","2026-03-20","","Done"],["Build phase","2026-03-23","2026-07-31","Planned"],["Pilot launch","2026-06-15","","Planned"],["Full rollout","2026-09-14","2026-10-30","Expected"],["Project close","2026-12-11","","Expected"]]};
+try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,s)}catch(e){}
+const save=()=>{try{localStorage.setItem("tl-v2",JSON.stringify(ST))}catch(e){}};
+
+function pd(s){s=String(s||"").trim();if(!s)return null;let m;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3]);
+ if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[1]-1,+m[2])}
+ if(/^\d{5}$/.test(s))return new Date(1899,11,30+ +s);
+ if(/^\d{4}$/.test(s))return new Date(+s,0,1);
+ const d=new Date(s);return isNaN(d)?null:d}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const fs=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const CT=i=>ST.cats[i]||ST.cats[0]||{n:"",c:"#888888",d:0};
+function stat(v,start,end){v=(v||"").trim().toLowerCase();const n=ST.cats.length;if(!n)return 0;if(v){let i=ST.cats.findIndex(k=>k.n.toLowerCase()===v);if(i<0)i=ST.cats.findIndex(k=>{const m=k.n.toLowerCase();return v.length>=3&&m.length>=3&&(m.startsWith(v)||v.startsWith(m))});if(i>=0)return i}return Math.min((end||start)<=new Date()?0:1,n-1)}
+
+function events(){return ST.rows.map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
+
+function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")u=days>1000?"year":days>100?"month":"week";const t=[];
+ if(u==="year"){const st=Math.max(1,Math.ceil(days/365/12));for(let y=min.getFullYear()+(min.getMonth()||min.getDate()>1?1:0);new Date(y,0,1)<=max;y+=st)t.push([new Date(y,0,1),""+y])}
+ else if(u==="month"){const n=days/30,st=Math.max(1,Math.ceil(n/14));let d=new Date(min.getFullYear(),min.getMonth()+(min.getDate()>1?1:0),1),i=0;for(;d<=max;d=new Date(d.getFullYear(),d.getMonth()+st,1),i++)t.push([d,d.toLocaleDateString("en-US",d.getMonth()===0||i===0?{month:"short",year:"numeric"}:{month:"short"})])}
+ else{const st=Math.max(1,Math.ceil(days/7/14));let d=new Date(min);d.setDate(d.getDate()+((8-d.getDay())%7));for(;d<=max;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*st))t.push([d,fs(d)])}
+ return t}
+
+function build(){
+ const c=ST.c,ev0=events(),W=1200,F="'"+esc(ST.font||"Denim")+"',Arial,sans-serif",F2="'"+esc(ST.font2||ST.font||"Denim")+"',Arial,sans-serif",LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),HT=!!(ST.title||ST.sub),WIDE=HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
+ let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" font-family="${F}">`,body="";
+ const col=s=>CT(s).c,D=s=>CT(s).d;
+ const ARR=(e,x1,x2,cy,h)=>{const st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" stroke-linejoin="round"`;return (e.cr?`<path d="M${x2-1} ${cy-h}L${x2+15} ${cy}L${x2-1} ${cy+h}Z" ${st}/>`:"")+(e.cl?`<path d="M${x1+1} ${cy-h}L${x1-15} ${cy}L${x1+1} ${cy+h}Z" ${st}/>`:"")};
+ if(!ev0.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">Add events with valid dates to see your timeline</text></svg>`;
+ let amin=ev0[0].a,amax=new Date(ev0.reduce((m,e)=>Math.max(m,+(e.b||e.a)),0));
+ const pad=Math.max((amax-amin)*.04,864e5*3);amin=new Date(+amin-pad);amax=new Date(+amax+pad);
+ let min=pd(ST.rs)||amin,max=pd(ST.re)||amax;if(!(max>min)){min=amin;max=amax}
+ const ev=ev0.filter(e=>(e.b||e.a)>=min&&e.a<=max).map(e=>({...e,oa:e.a,ob:e.b,a:e.a<min?min:e.a,b:e.b&&e.b>max?max:e.b,cr:!!(e.b&&e.b>max),cl:!!(e.b&&e.a<min)}));
+ if(!ev.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">No events fall inside the selected timeline dates</text></svg>`;
+ const legend=y=>{const it=ST.cats.map(k=>[k,34+k.n.length*7]);let x=WIDE?40:W-40-it.reduce((a,b)=>a+b[1],0);return it.map(([k,w])=>{const r=`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/><text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
+ const titleSvg=(ST.title||ST.sub)?`<text x="40" y="40" font-size="28" font-weight="700" fill="${c.pri}">${esc(ST.title)}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}" opacity=".7">${esc(ST.sub)}</text>`:"";
+ const now=new Date();
+ let H;
+ if(ST.view==="gantt"){
+  const L=250,R=W-40,rh=42,top=head+34,x=d=>L+20+(d-min)/(max-min)*(R-L-20);H=top+ev.length*rh+56;
+  const tk=ticks(min,max);
+  body+=tk.map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${top-8}" y2="${H-36}" stroke="${c.tx}" opacity=".12"/><text x="${x(t[0])}" y="${top-14}" text-anchor="middle" font-family="${F2}" font-size="12" fill="${c.tx}" opacity=".75">${esc(t[1])}</text>`).join("");
+  body+=ev.map((e,i)=>{const y=top+i*rh,x1=x(e.a),x2=e.b?x(e.b):x1,cy=y+rh/2;
+   let sh=e.b?`<rect x="${x1}" y="${cy-10}" width="${Math.max(x2-x1,4)}" height="20" rx="4" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"/>`;
+   return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(e.l.slice(0,30))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}" opacity=".65">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
+  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+ }else{
+  const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
+  const slots=[];for(let l=1;l<=MAXL;l++)slots.push(["a",l],["b",l]);
+  const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
+  const wrap=t=>{if(!SP||tw(t,700,14,F)<=200)return [t];const ws=t.split(/\s+/);let l1="",i=0;while(i<ws.length&&(!l1||tw(l1+" "+ws[i],700,14,F)<=200)){l1=l1?l1+" "+ws[i]:ws[i];i++}let l2=ws.slice(i).join(" ");if(tw(l2,700,14,F)>230){while(l2.length>1&&tw(l2+"…",700,14,F)>230)l2=l2.slice(0,-1).trimEnd();l2+="…"}return l2?[l1,l2]:[l1]};
+  const info=ev.map(e=>{const t2=fd(e.oa)+(e.ob?" – "+fd(e.ob):""),ln=wrap(e.l);return {e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,14,F)),tw(t2,400,12,F2))+14,px:x(e.a)}});
+  const fe=info.filter(o=>o.px+6+o.w>W-8),rest=info.filter(o=>o.px+6+o.w<=W-8);
+  const place=(order,pe)=>{const out=[];let tv=0;
+   order.forEach(({e,t2,ln,w,px})=>{let best=null,bc=1e12,bv=0;
+    for(const end of [false,true]){const x0=end?px-6-w:px+6,x1=end?px-6:px+6+w,oob=x0<8||x1>W-8;
+     for(const sl of slots){let v=0;
+      for(const p of out){if(p.sl[0]!==sl[0])continue;
+       if(p.sl[1]===sl[1]){if(!(x0>p.x1+8||x1<p.x0-8))v++}
+       else if(p.sl[1]>sl[1]){if(p.px>x0-3&&p.px<x1+3)v++}
+       else if(px>p.x0-3&&px<p.x1+3)v++}
+      const cost=v*1000+sl[1]+((end===pe)?0:30)+(oob?400:0)+(sl[0]==="b"?.01:0);
+      if(cost<bc){bc=cost;bv=v;best={e,sl,px,end,t2,ln,x0,x1}}}}
+    tv+=bv;out.push(best)});
+   const h=Math.max(1,...out.filter(p=>p.sl[0]==="a").map(p=>p.sl[1]))+Math.max(1,...out.filter(p=>p.sl[0]==="b").map(p=>p.sl[1]));
+   return {out,tv,h}};
+  const tries=[place(fe.concat(rest.slice().reverse()),false)];
+  if(SP&&tries[0].tv>0){tries.push(place(info.slice().reverse(),false));tries.push(place(info,true))}
+  tries.sort((a,b)=>a.tv-b.tv||a.h-b.h);pl_.push(...tries[0].out);
+  const ua=Math.max(1,...pl_.filter(p=>p.sl[0]==="a").map(p=>p.sl[1])),ub=Math.max(1,...pl_.filter(p=>p.sl[0]==="b").map(p=>p.sl[1])),LS=SP?(pl_.some(p=>p.ln.length>1)?60:46):62,ay=head+(ua-1)*LS+88;H=ay+(ub-1)*LS+122;
+  body+=`<rect x="${pl-20}" y="${ay-9}" width="${W-2*pl+40}" height="18" rx="9" fill="${c.pri}"/>`;
+  const tickSvg=ticks(min,max).map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${ay+9}" y2="${ay+14}" stroke="${c.pri}"/><text x="${x(t[0])}" y="${ay+28}" text-anchor="middle" font-family="${F2}" font-size="11" fill="${c.tx}" opacity=".7" paint-order="stroke" stroke="${c.bg}" stroke-width="4">${esc(t[1])}</text>`).join("");
+  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${head-6}" y2="${H-34}" stroke="${c.pri}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+  const lay=[];
+  pl_.forEach(p=>{const[sd,lv]=p.sl,up=sd==="a",len=32+(lv-1)*LS,e=p.e,ty=up?ay-len:ay+len,tx=p.end?p.px-6:p.px+6,an=p.end?"end":"start",n2=p.ln.length>1,ly=up?ty-(n2?38:24):ty+18,dy=up?ty-8:ty+(n2?48:34);
+   if(e.b)body+=`<rect x="${p.px}" y="${ay-5}" width="${Math.max(x(e.b)-p.px,3)}" height="10" rx="5" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="2"/>`;
+   if(e.cr||e.cl)body+=ARR(e,p.px,x(e.b||e.a),ay,9);
+   lay.push(`<line x1="${p.px}" x2="${p.px}" y1="${up?ay-12:ay+12}" y2="${ty}" stroke="${col(e.s)}" stroke-width="2"/><circle cx="${p.px}" cy="${ay}" r="8" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="3"/>${D(e.s)?`<circle cx="${p.px}" cy="${ay}" r="8" fill="none" stroke="${col(e.s)}" stroke-width="2" stroke-dasharray="3 2"/>`:""}<g text-anchor="${an}" paint-order="stroke" stroke="${c.bg}" stroke-width="5" stroke-linejoin="round"><text x="${tx}" y="${ly}" font-size="14" font-weight="700" fill="${c.tx}">${p.ln.map((q,qi)=>`<tspan x="${tx}" dy="${qi?14:0}">${esc(q)}</tspan>`).join("")}</text><text x="${tx}" y="${dy}" font-family="${F2}" font-size="12" fill="${c.tx}" opacity=".75" font-weight="400">${esc(p.t2)}</text></g>`)});
+  body+=lay.join("")+tickSvg;
+ }
+ body+=legend(WIDE?94:HT?40:28);
+ return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+`</svg>`}
+
+function draw(){$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+
+function dt(i,j,v,ph,lab){const bad=v&&!pd(v);return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"${bad?' class="bad"':""}><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
+function rows(){const el=$("rows");el.innerHTML="";
+ ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
+  d.innerHTML=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">${dt(i,1,r[1],"yyyy-mm-dd","Start")}${dt(i,2,r[2],"optional","End")}<select data-i="${i}" data-j="3">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;el.appendChild(d)})}
+
+function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];return t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim())).map(cells=>{
+ const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(!x||/^(auto|n\/a|none|-|—)$/i.test(x))return;const k=ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
+ if(!status&&txt[1]&&txt[1].length<30){status=txt[1];if(!ST.cats.some(k=>k.n.toLowerCase()===status.toLowerCase()))ST.cats.push({n:status,c:palette[ST.cats.length%palette.length],d:0})}
+ return[txt[0]||"",dates[0]||"",dates[1]||"",status]}).filter(r=>r[0]&&r[1])}
+
+function catUI(){const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
+$("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.dataset.f==null)return;const k=ST.cats[i];if(t.dataset.f==="c")k.c=t.value;else if(t.dataset.f==="d")k.d=t.checked?1:0;else{const old=k.n;k.n=t.value;ST.rows.forEach(r=>{if(r[3]===old)r[3]=t.value});rows()}draw()});
+$("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const n=ST.cats[+i].n;ST.cats.splice(+i,1);ST.rows.forEach(r=>{if(r[3]===n)r[3]=""});catUI();rows();draw()});
+$("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
+
+function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("title").value=ST.title;$("sub").value=ST.sub;$("font").value=ST.font;$("font2").value=ST.font2;
+ const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k]}
+$("preset").innerHTML="<option value=''>Choose…</option>"+Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join("");
+$("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw()};
+[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
+Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw()}));
+$("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
+let CAL=null;
+function closeCal(){if(CAL){CAL.remove();CAL=null}}
+function openCal(btn,tx,cb){closeCal();const sel=pd(tx.value),cur=sel||new Date();let y=cur.getFullYear(),m=cur.getMonth();
+ const el=document.createElement("div");el.className="cal-pop";CAL=el;document.body.appendChild(el);
+ const r=btn.getBoundingClientRect();el.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-310))+"px";el.style.left=Math.max(8,Math.min(r.right-248,innerWidth-256))+"px";
+ const set=v=>{tx.value=v;tx.classList.remove("bad");if(cb)cb(v);else ST.rows[+tx.dataset.i][+tx.dataset.j]=v;draw();closeCal()};
+ const paint=()=>{const start=new Date(y,m,1-new Date(y,m,1).getDay()),td=iso(new Date());let h=`<div class="ch"><button type="button" data-n="-1" aria-label="Previous month">‹</button><b>${new Date(y,m,1).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button type="button" data-n="1" aria-label="Next month">›</button></div><div class="cg">`+"SMTWTFS".split("").map(d=>`<i>${d}</i>`).join("");
+  for(let k=0;k<42;k++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),z=iso(d);h+=`<button type="button" data-d="${z}" class="${d.getMonth()!==m?"o ":""}${sel&&z===iso(sel)?"s ":""}${z===td?"t":""}">${d.getDate()}</button>`}
+  el.innerHTML=h+`</div><div class="cf"><button type="button" data-t>Today</button><button type="button" data-c>Clear</button></div>`};
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.n){m+=+b.dataset.n;if(m<0){m=11;y--}if(m>11){m=0;y++}paint()}else if(b.dataset.d)set(b.dataset.d);else if("t" in b.dataset)set(iso(new Date()));else if("c" in b.dataset)set("")};
+ paint()}
+document.addEventListener("mousedown",e=>{if(CAL&&!CAL.contains(e.target)&&!e.target.closest("[data-cal]"))closeCal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCal()});
+$("fit").onclick=()=>{ST.rs="";ST.re="";document.querySelectorAll("[data-r]").forEach(i=>{i.value="";i.classList.remove("bad")});draw();note("Timeline now fits all events.")};
+$("rng").addEventListener("input",e=>{const t=e.target;if(!t.dataset.r)return;ST[t.dataset.r]=t.value;t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
+$("rng").addEventListener("change",e=>{const t=e.target,d=pd(t.value);if(t.dataset.r&&d){t.value=iso(d);ST[t.dataset.r]=t.value;draw()}});
+$("rng").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const t=b.parentNode.querySelector("[data-r]");openCal(b,t,v=>{ST[t.dataset.r]=v})});
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;openCal(b,b.parentNode.querySelector("[data-j]"))});
+$("rows").addEventListener("change",e=>{const t=e.target;if(t.classList.contains("hid")){const tx=t.parentNode.querySelector("[data-j]");tx.value=t.value;tx.classList.remove("bad");ST.rows[+tx.dataset.i][+tx.dataset.j]=t.value;draw();return}if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
+$("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const r=parseText(t);if(r.length){e.preventDefault();ST.rows=r;catUI();rows();draw();note("Pasted "+r.length+" rows.")}});
+$("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;ST.rows.splice(+i,1);rows();draw()});
+$("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"",""]);rows();draw()};
+$("sort").onclick=()=>{ST.rows.sort((a,b)=>(pd(a[1])||0)-(pd(b[1])||0));rows();draw()};
+$("clear").onclick=()=>{ST.rows=[];rows();draw()};
+const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}ST.rows=app?ST.rows.concat(r):r;catUI();rows();draw();note("Loaded "+r.length+" rows.")};
+$("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
+function note(t){$("msg").textContent=t}
+
+function sized(){const s=build(),m=s.match(/viewBox="0 0 1200 (\d+)"/);return s.replace("<svg ",`<svg width="1200" height="${m?m[1]:600}" `)}
+function svgText(){return '<?xml version="1.0" encoding="UTF-8"?>\n'+sized()}
+async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}catch(e){}
+ if(d){try{await d.save({filename:name,data:blob});note("Saved "+name);return}catch(e){note("Save cancelled or blocked.");return}}
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
+const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify(ST))));
+function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$/i;
+ const rr=o.rows.filter(r=>Array.isArray(r)).map(r=>[0,1,2,3].map(i=>String(r[i]==null?"":r[i])));
+ const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
+ const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
+ ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
+ if(["line","gantt"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
+ rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});ST.rows=rr;if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
+$("sv").onclick=()=>save_("timeline-project.json",new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
+$("op").onclick=()=>$("fi").click();
+$("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{load(JSON.parse(r.result));note("Opened "+f.name)}catch(x){note("That file isn't a timeline project.")}};r.readAsText(f);e.target.value=""};
+$("gk").onclick=async()=>{$("key").value=enc();$("key").select();let ok=false;try{await navigator.clipboard.writeText($("key").value);ok=true}catch(x){}note(ok?"Key copied to clipboard.":"Key ready: select the text and copy it.")};
+$("lk").onclick=()=>{try{load(JSON.parse(decodeURIComponent(escape(atob($("key").value.trim().replace(/^TL1:/,""))))));note("Project loaded from key.")}catch(x){note("That key isn't valid.")}};
+$("e_svg").onclick=()=>save_("timeline.svg",new Blob([svgText()],{type:"image/svg+xml"}));
+$("e_html").onclick=()=>save_("timeline.html",new Blob([`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ST.title)}</title><style>body{margin:0;background:${ST.c.bg}}svg{display:block;width:100%;height:auto;max-width:1400px;margin:0 auto}</style></head><body>${build()}</body></html>`],{type:"text/html"}));
+$("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=m?+m[1]:600,img=new Image();
+ img.onload=()=>{const cv=document.createElement("canvas");cv.width=2400;cv.height=h*2;const x=cv.getContext("2d");x.drawImage(img,0,0,2400,h*2);cv.toBlob(b=>b?save_("timeline.png",b):note("Could not create PNG."),"image/png")};
+ img.onerror=()=>note("Could not create PNG.");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)};
+
+function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw()});
+sync();rows();draw();
+</script></body></html>
