@@ -39,6 +39,16 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .crow{display:grid;grid-template-columns:38px 1fr auto 24px;gap:8px;align-items:center;margin-bottom:6px}.crow input[type=color]{height:34px;width:38px}.crow input:not([type]){width:100%}.ck{display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap;font-size:12px}.ck input{width:auto}
 .row{display:grid;grid-template-columns:minmax(60px,1fr) 118px 118px 78px 22px;gap:5px;margin-bottom:4px}
 .row input,.row select{width:100%;padding:4px 6px;font-size:12px;border-radius:5px;font-variant-numeric:tabular-nums}
+.fsel input{width:100%}
+.fbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-weight:500;padding:6px 9px}
+.fbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbtn::after{content:"";flex:none;width:6px;height:6px;border-right:1.5px solid var(--mu);border-bottom:1.5px solid var(--mu);transform:rotate(45deg) translateY(-2px)}
+.fpop{width:auto;max-height:340px;overflow:auto;padding:6px}
+.fpop .fg{font-size:11.5px;color:var(--mu);font-weight:600;padding:8px 8px 3px}
+.fpop .fi{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border:0;background:none;padding:7px 8px;border-radius:6px;text-align:left;font-size:14px;font-weight:400}
+.fpop .fi:hover,.fpop .fi:focus-visible{background:var(--soft)}
+.fpop .fi[aria-selected=true]{background:var(--soft);color:var(--ac);font-weight:600}
+.fpop .fi small{color:var(--mu);font-size:11px;font-family:system-ui,sans-serif;font-weight:400}.fsel input{margin-top:6px}
 .row.h{font-size:11.5px;color:var(--mu);font-weight:500;margin-bottom:6px}
 .dt{position:relative;display:block}.dt input:not([type=date]){padding-right:24px}
 .cal{position:absolute;right:3px;top:calc(50% - 11px);width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);display:grid;place-items:center;border-radius:5px}.cal:hover{background:var(--soft);color:var(--ac);border:0}
@@ -87,8 +97,10 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 <label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status.</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned"></textarea>
 <div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
-<details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><input id="font" list="fl"></div><div><label>Secondary font</label><input id="font2" list="fl"></div><div><label>Presets</label><select id="preset"></select></div></div>
-<datalist id="fl"><option>Calibri</option><option>Arial</option><option>Segoe UI</option><option>Georgia</option><option>Verdana</option><option>Helvetica</option><option>Trebuchet MS</option><option>Times New Roman</option></datalist>
+<details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
+<p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
+<label>Presets</label><select id="preset"></select>
+
 <div class="g3">
 <div><label>Brand / axis</label><input type="color" id="c_pri"></div>
 
@@ -112,8 +124,27 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 
 <script>
 const $=id=>document.getElementById(id);
+const FONTS={"Sans-serif":["Arial","Helvetica","Verdana","Tahoma","Trebuchet MS","Segoe UI","Calibri","Century Gothic","Gill Sans","Franklin Gothic Medium"],"Serif":["Georgia","Times New Roman","Cambria","Garamond","Palatino Linotype","Book Antiqua","Baskerville"],"Monospace":["Courier New","Consolas","Lucida Console"]};
+const ALLF=[].concat(...Object.values(FONTS));
+const stack=n=>"'"+String(n||"Arial").replace(/['"\\<>&]/g,"")+"',"+(/georgia|times|garamond|palatino|book antiqua|cambria|baskerville/i.test(n||"")?"Georgia,serif":/courier|consolas|lucida console|mono/i.test(n||"")?"'Courier New',monospace":"Arial,sans-serif");
+const hasFont=n=>{try{const c=document.createElement("canvas").getContext("2d"),t="mmmmmmmmmmlli1WwQq@#";return ["monospace","serif","sans-serif"].some(b=>{c.font="64px "+b;const w0=c.measureText(t).width;c.font="64px '"+n+"',"+b;return c.measureText(t).width!==w0})}catch(e){return true}};
+function fontUI(){document.querySelectorAll("[data-fs]").forEach(btn=>{const k=btn.dataset.fs,inp=$(k),has=ALLF.includes(ST[k]),sp=btn.firstElementChild;sp.textContent=has?ST[k]:(ST[k]?"Custom: "+ST[k]:"Custom font…");sp.style.fontFamily=stack(ST[k]);inp.hidden=has;inp.value=ST[k]||""})}
+let FP=null,FPB=null;
+function closeFonts(){if(FP){FP.remove();FP=null}if(FPB){FPB.setAttribute("aria-expanded","false");FPB=null}}
+const fcache={};const hf=n=>n in fcache?fcache[n]:(fcache[n]=hasFont(n));
+function openFonts(btn){const was=FPB===btn;closeFonts();if(was)return;const k=btn.dataset.fs;FPB=btn;btn.setAttribute("aria-expanded","true");
+ const el=document.createElement("div");el.className="cal-pop fpop";el.setAttribute("role","listbox");FP=el;
+ el.innerHTML=Object.entries(FONTS).map(([g,l])=>`<div class="fg">${g}</div>`+l.map(f=>`<button type="button" class="fi" role="option" data-f="${f}" aria-selected="${ST[k]===f}" style="font-family:${stack(f)}"><span>${f}</span>${hf(f)?"":"<small>not installed here</small>"}</button>`).join("")).join("")+`<div class="fg">Other</div><button type="button" class="fi" role="option" data-f="__c" aria-selected="${!ALLF.includes(ST[k])}"><span>Custom font…</span></button>`;
+ document.body.appendChild(el);const r=btn.getBoundingClientRect();el.style.minWidth=Math.max(r.width,250)+"px";el.style.left=Math.max(8,Math.min(r.left,innerWidth-el.offsetWidth-8))+"px";
+ const h=el.offsetHeight;el.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-h-4):r.bottom+4)+"px";
+ const sel=el.querySelector('[aria-selected="true"]');if(sel)sel.scrollIntoView({block:"center"});
+ el.onclick=e=>{const b=e.target.closest(".fi");if(!b)return;const v=b.dataset.f,inp=$(k);closeFonts();if(v==="__c"){inp.hidden=false;inp.focus()}else{ST[k]=v;inp.value=v;fontUI();draw()}btn.focus()};
+ el.onkeydown=e=>{const it=[...el.querySelectorAll(".fi")],i=it.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();it[Math.min(it.length-1,i+1)].focus()}else if(e.key==="ArrowUp"){e.preventDefault();it[Math.max(0,i-1)].focus()}else if(e.key==="Escape"){closeFonts();btn.focus()}};
+ (sel||el.querySelector(".fi")).focus()}
+document.addEventListener("mousedown",e=>{if(FP&&!FP.contains(e.target)&&!e.target.closest(".fbtn"))closeFonts()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#112ACF","#008820","#199EFF","#6B6B6B","#6B6B6B","#FFFFFF","#F0F0F0"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
-const ST={font:"Denim",font2:"Greed Wide",rs:"",re:"",cats:[{n:"Done",c:"#008820",d:0},{n:"Planned",c:"#199EFF",d:0},{n:"Expected",c:"#6B6B6B",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
+const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#008820",d:0},{n:"Planned",c:"#199EFF",d:0},{n:"Expected",c:"#6B6B6B",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
  c:{pri:"#112ACF",done:"#008820",plan:"#199EFF",exp:"#6B6B6B",tx:"#6B6B6B",bg:"#FFFFFF",alt:"#F0F0F0"},
  rows:[["Kickoff","2026-01-12","","Done"],["Discovery","2026-01-19","2026-03-06","Done"],["Design sign-off","2026-03-20","","Done"],["Build phase","2026-03-23","2026-07-31","Planned"],["Pilot launch","2026-06-15","","Planned"],["Full rollout","2026-09-14","2026-10-30","Expected"],["Project close","2026-12-11","","Expected"]]};
 try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,s)}catch(e){}
@@ -141,7 +172,7 @@ function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")
  return t}
 
 function build(){
- const c=ST.c,ev0=events(),W=1200,F="'"+esc(ST.font||"Denim")+"',Arial,sans-serif",F2="'"+esc(ST.font2||ST.font||"Denim")+"',Arial,sans-serif",LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),HT=!!(ST.title||ST.sub),WIDE=HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
+ const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),HT=!!(ST.title||ST.sub),WIDE=HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" font-family="${F}">`,body="";
  const col=s=>CT(s).c,D=s=>CT(s).d;
  const ARR=(e,x1,x2,cy,h)=>{const st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" stroke-linejoin="round"`;return (e.cr?`<path d="M${x2-1} ${cy-h}L${x2+15} ${cy}L${x2-1} ${cy+h}Z" ${st}/>`:"")+(e.cl?`<path d="M${x1+1} ${cy-h}L${x1-15} ${cy}L${x1+1} ${cy+h}Z" ${st}/>`:"")};
@@ -167,8 +198,8 @@ function build(){
   const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
   const slots=[];for(let l=1;l<=MAXL;l++)slots.push(["a",l],["b",l]);
   const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
-  const wrap=t=>{if(!SP||tw(t,700,14,F)<=200)return [t];const ws=t.split(/\s+/);let l1="",i=0;while(i<ws.length&&(!l1||tw(l1+" "+ws[i],700,14,F)<=200)){l1=l1?l1+" "+ws[i]:ws[i];i++}let l2=ws.slice(i).join(" ");if(tw(l2,700,14,F)>230){while(l2.length>1&&tw(l2+"…",700,14,F)>230)l2=l2.slice(0,-1).trimEnd();l2+="…"}return l2?[l1,l2]:[l1]};
-  const info=ev.map(e=>{const t2=fd(e.oa)+(e.ob?" – "+fd(e.ob):""),ln=wrap(e.l);return {e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,14,F)),tw(t2,400,12,F2))+14,px:x(e.a)}});
+  const wrap=t=>{if(!SP||tw(t,700,14,FR)<=200)return [t];const ws=t.split(/\s+/);let l1="",i=0;while(i<ws.length&&(!l1||tw(l1+" "+ws[i],700,14,FR)<=200)){l1=l1?l1+" "+ws[i]:ws[i];i++}let l2=ws.slice(i).join(" ");if(tw(l2,700,14,FR)>230){while(l2.length>1&&tw(l2+"…",700,14,FR)>230)l2=l2.slice(0,-1).trimEnd();l2+="…"}return l2?[l1,l2]:[l1]};
+  const info=ev.map(e=>{const t2=fd(e.oa)+(e.ob?" – "+fd(e.ob):""),ln=wrap(e.l);return {e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,14,FR)),tw(t2,400,12,F2R))+14,px:x(e.a)}});
   const fe=info.filter(o=>o.px+6+o.w>W-8),rest=info.filter(o=>o.px+6+o.w<=W-8);
   const place=(order,pe)=>{const out=[];let tv=0;
    order.forEach(({e,t2,ln,w,px})=>{let best=null,bc=1e12,bv=0;
@@ -217,12 +248,13 @@ $("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.data
 $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const n=ST.cats[+i].n;ST.cats.splice(+i,1);ST.rows.forEach(r=>{if(r[3]===n)r[3]=""});catUI();rows();draw()});
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
-function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("title").value=ST.title;$("sub").value=ST.sub;$("font").value=ST.font;$("font2").value=ST.font2;
+function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
  const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k]}
 $("preset").innerHTML="<option value=''>Choose…</option>"+Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join("");
 $("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw()};
 [["view","view"],["scale","scale"],["today","today"],["spread","spread"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
 Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw()}));
+document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
 $("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
 let CAL=null;
 function closeCal(){if(CAL){CAL.remove();CAL=null}}
