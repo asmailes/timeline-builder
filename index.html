@@ -350,7 +350,7 @@ document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dat
 sync();rows();draw();
 </script><script>
 {
-/* AxlePM shared header. Swap these two addresses for the Vercel URLs. */
+/* AxlePM shared header: links between the free tools. */
 const AXLE_LINKS={timeline:'https://timeline-builder-five.vercel.app',changeorder:'https://change-order-builder-sigma.vercel.app'};
 const here=document.documentElement.dataset.axle;
 document.querySelectorAll('[data-axl]').forEach(a=>{a.href=AXLE_LINKS[a.dataset.axl];if(a.dataset.axl===here&&a.closest('.axn'))a.setAttribute('aria-current','page')});
