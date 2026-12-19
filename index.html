@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-axle="timeline"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Timeline Builder</title>
 <meta name="claude:search" content="A timeline maker for project managers. Enter or paste events and dates from a spreadsheet, choose a milestone line or Gantt layout, set brand fonts, colors and key categories, then export a PNG, SVG or HTML timeline. Looks like a two-panel editor with a settings sidebar beside a live preview on a dotted canvas.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..650&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%231B2A4A%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2719%27 fill=%27none%27 stroke=%27%23F6F2EA%27 stroke-width=%277%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%279%27 fill=%27%23F2B04A%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..650&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#edeff6;--dot:#c8cee0;--pn:#fff;--fld:#fff;--tx:#0f1530;--mu:#5e6785;--bd:#dadfeb;--ac:#112acf;--acx:#fff;--soft:#edf0ff;--seg:#e1e5f1;--bad:#d92d20;--sheet:0 1px 0 rgba(15,21,48,.06),0 22px 44px -20px rgba(15,21,48,.38);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0d18;--dot:#222942;--pn:#11162a;--fld:#0d1122;--tx:#e7eaf8;--mu:#8c95b3;--bd:#252c45;--ac:#8ea2ff;--acx:#0a0f24;--soft:#1b2347;--seg:#1a2038;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}}
@@ -74,9 +75,43 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 #msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
 @media(max-width:900px){body{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* AxlePM shared header */
+body{grid-template-rows:auto minmax(0,1fr)}
+.axh{grid-column:1/-1;display:flex;align-items:center;gap:6px 18px;min-height:52px;padding:6px 20px;background:var(--pn);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:30;font-family:"Instrument Sans","Segoe UI",system-ui,sans-serif}
+aside{top:52px!important;max-height:calc(100vh - 52px)!important}
+.axb{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--tx);font:700 17px/1 "Space Grotesk","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em;flex:none}
+.axb b{font-weight:700}.axb span{color:#A8650C}
+:root[data-theme=dark] .axb span{color:#F2B04A}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .axb span{color:#F2B04A}}
+.axn{display:flex;gap:4px;flex-wrap:wrap}
+.axn a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:7px;color:var(--mu);text-decoration:none;font-size:14px;font-weight:550}
+.axn a:hover{background:var(--soft);color:var(--tx)}
+.axn a[aria-current=page]{background:var(--soft);color:var(--tx)}
+.axn a:focus-visible,.axbm:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.axr{margin-left:auto;display:flex;align-items:center;gap:12px;position:relative}
+.axr small{color:var(--mu);font-size:13px}
+.axbm{min-height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:7px;background:var(--fld,var(--pn));color:var(--tx);font:550 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.axbm:hover{background:var(--soft)}
+.axtip{position:absolute;right:0;top:calc(100% + 8px);width:250px;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);z-index:40}
+.axtip kbd{font:600 13px "Instrument Sans",system-ui,sans-serif;border:1px solid var(--bd);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--soft)}
+.axtip[hidden]{display:none}
+@media(max-width:900px){.axh{position:static;flex-wrap:wrap;padding:8px 12px}.axn{order:3;width:100%}.axr small{display:none}aside{top:0!important;max-height:none!important}}
 </style><script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head><body>
+<header class="axh">
+ <a class="axb" href="https://timeline-builder-five.vercel.app" data-axl="timeline" aria-label="AxlePM free tools"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1B2A4A"/><g stroke="#F6F2EA" stroke-linecap="round"><line x1="13" y1="32" x2="51" y2="32" stroke-width="3.5"/><line x1="22.5" y1="15.5" x2="41.5" y2="48.5" stroke-width="3.5"/><line x1="22.5" y1="48.5" x2="41.5" y2="15.5" stroke-width="3.5"/><circle cx="32" cy="32" r="19" fill="none" stroke-width="6"/></g><circle cx="32" cy="32" r="8" fill="#F2B04A"/></svg><b>Axle<span>PM</span></b></a>
+ <nav class="axn" aria-label="Free tools">
+  <a href="https://timeline-builder-five.vercel.app" data-axl="timeline">Timeline Builder</a>
+  <a href="https://change-order-builder-sigma.vercel.app" data-axl="changeorder">Change Order Builder</a>
+ </nav>
+ <div class="axr">
+  <small>Free, no sign-up</small>
+  <button class="axbm" id="axbm" type="button" aria-expanded="false" aria-controls="axtip">☆ Bookmark</button>
+  <div class="axtip" id="axtip" role="status" hidden></div>
+ </div>
+</header>
+
 <aside>
 <h1>Timeline builder</h1>
 <p class="s">Build a timeline from a table, then export it.</p>
@@ -313,4 +348,19 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw()});
 sync();rows();draw();
-</script></body></html>
+</script><script>
+{
+/* AxlePM shared header. Swap these two addresses for the Vercel URLs. */
+const AXLE_LINKS={timeline:'https://timeline-builder-five.vercel.app',changeorder:'https://change-order-builder-sigma.vercel.app'};
+const here=document.documentElement.dataset.axle;
+document.querySelectorAll('[data-axl]').forEach(a=>{a.href=AXLE_LINKS[a.dataset.axl];if(a.dataset.axl===here&&a.closest('.axn'))a.setAttribute('aria-current','page')});
+const b=document.getElementById('axbm'),tip=document.getElementById('axtip');
+const ua=navigator.userAgent,mac=/Mac|iPhone|iPad/.test(navigator.platform||ua),touch=/Android|iPhone|iPad|Mobile/.test(ua);
+tip.innerHTML=touch?'Open your browser menu and choose <b>Add bookmark</b> or <b>Add to Home Screen</b>.':'Press <kbd>'+(mac?'⌘':'Ctrl')+'</kbd> + <kbd>D</kbd> to bookmark this tool. Tick <b>Bookmarks bar</b> to keep it one click away.';
+const close=()=>{tip.hidden=true;b.setAttribute('aria-expanded','false')};
+b.addEventListener('click',e=>{e.stopPropagation();tip.hidden=!tip.hidden;b.setAttribute('aria-expanded',String(!tip.hidden))});
+document.addEventListener('click',e=>{if(!tip.hidden&&!tip.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d')setTimeout(close,0)});
+}
+</script>
+</body></html>
