@@ -76,7 +76,7 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 @media(max-width:900px){body{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* AxlePM shared header */
-body{grid-template-rows:auto auto minmax(0,1fr) auto}
+body{grid-template-rows:auto minmax(0,1fr) auto}
 .axh{grid-column:1/-1;display:flex;align-items:center;gap:6px 18px;min-height:52px;padding:6px 20px;background:var(--pn);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:30;font-family:"Instrument Sans","Segoe UI",system-ui,sans-serif}
 aside{top:52px!important;max-height:calc(100vh - 52px)!important}
 .axb{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--tx);font:700 17px/1 "Space Grotesk","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em;flex:none}
@@ -130,27 +130,30 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 .axfoot{grid-column:1/-1;border-top:1px solid var(--ax-line);background:var(--ax-strip);padding:18px 20px 24px;color:var(--ax-mute);font:400 14px/1.5 Inter,system-ui,sans-serif}
 .axfoot a{color:var(--ax-hot);font-weight:500;text-decoration:underline;text-underline-offset:2px}
 .axfoot a:hover{color:var(--ax-ink)}
+
+/* One bar: the rail is the tool switcher inside the header (brand | rail | account) */
+.axh .axrail{grid-column:auto;flex:1;min-width:0;background:none;border:0;padding:6px 0}
+.axh .axrail ol{width:max-content;min-width:100%}
+.axh .axrail li:first-child{margin-left:4px}
+@media(max-width:640px){.axh{flex-wrap:wrap}.axh .axrail{order:3;flex-basis:100%;padding:2px 0 4px}}
 </style><script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head><body>
 <header class="axh">
  <a class="axb" href="https://axlepm.com" aria-label="AxlePM home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1B2A4A"/><g stroke="#F6F2EA" stroke-linecap="round"><line x1="13" y1="32" x2="51" y2="32" stroke-width="3.5"/><line x1="22.5" y1="15.5" x2="41.5" y2="48.5" stroke-width="3.5"/><line x1="22.5" y1="48.5" x2="41.5" y2="15.5" stroke-width="3.5"/><circle cx="32" cy="32" r="19" fill="none" stroke-width="6"/></g><circle cx="32" cy="32" r="8" fill="#F2B04A"/></svg><b>Axle<span>PM</span></b></a>
- <nav class="axn" aria-label="Free tools">
-  <a href="https://timeline.axlepm.com" data-axl="timeline">Timeline Builder</a>
- </nav>
+ <nav class="axrail" aria-label="AxlePM tools"><ol>
+  <li><a href="https://timeline.axlepm.com" aria-current="page"><span class="axnode live" aria-hidden="true"></span><span>Timeline Builder</span></a></li>
+  <li><a href="https://frameplanner.axlepm.com"><span class="axnode live" aria-hidden="true"></span><span>Wall Frame Planner</span></a></li>
+  <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
+  <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
+  <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
+ </ol></nav>
  <div class="axr">
   <small>Free, no sign-up</small>
   <button class="axbm" id="axbm" type="button" aria-expanded="false" aria-controls="axtip">☆ Bookmark</button>
   <div class="axtip" id="axtip" role="status" hidden></div>
  </div>
 </header>
-<nav class="axrail" aria-label="AxlePM tools"><ol>
- <li><a href="https://timeline.axlepm.com" aria-current="page"><span class="axnode live" aria-hidden="true"></span><span>Timeline Builder</span></a></li>
- <li><a href="https://frameplanner.axlepm.com"><span class="axnode live" aria-hidden="true"></span><span>Wall Frame Planner</span></a></li>
- <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
- <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
- <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
-</ol></nav>
 
 <aside>
 <h1>Timeline Builder</h1>
