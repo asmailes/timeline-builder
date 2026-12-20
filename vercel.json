@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "timeline-builder-five.vercel.app" }],
+      "destination": "https://timeline.axlepm.com/:path*",
+      "permanent": true
+    }
+  ]
+}
