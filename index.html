@@ -86,7 +86,7 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 .exp{display:flex;gap:8px;flex-wrap:wrap}
 #stage{background:#fff;border:1px solid var(--bd);border-radius:3px;overflow:auto;box-shadow:var(--sheet)}
 #stage svg{display:block;width:100%;height:auto;min-width:760px}
-.cap{margin-top:20px;max-width:70ch}
+p.cap{margin-top:20px;max-width:70ch}
 #msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
 @media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 .wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
@@ -141,10 +141,10 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 /* Open and save a project, at the top of the panel */
 .proj .bar{margin-top:14px}
 #auto{margin-top:8px}
-.pkey{margin-top:4px}
-.pkey summary{display:inline-flex;padding:4px 0;font:500 12.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ax-hot);text-decoration:underline;text-underline-offset:2px}
-.pkey summary::after{content:none}
-.pkey summary:hover{color:var(--tx)}
+.pkey{margin-top:4px}.imp{margin-top:14px}.imp[open]>summary{margin-bottom:4px}
+:is(.pkey,.imp) summary{display:inline-flex;padding:4px 0;font:500 12.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ax-hot);text-decoration:underline;text-underline-offset:2px}
+:is(.pkey,.imp) summary::after{content:none}
+:is(.pkey,.imp) summary:hover{color:var(--tx)}
 .pkey label{margin-top:6px}
 #pmsg{font-size:12.5px;color:var(--ac);font-weight:550}#pmsg:not(:empty){margin-top:6px}
 #rep{width:min(400px,calc(100vw - 32px));padding:22px 24px;border:1px solid var(--bd);border-radius:12px;background:var(--pn);color:var(--tx);box-shadow:var(--sheet)}
@@ -225,11 +225,13 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <div class="row h" id="rowh"><span>Event</span><span class="rd"><span>Start</span><span>End</span></span><span>Status</span></div>
 <div id="rows"></div>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
-<p class="s" style="margin-top:12px">Prefer a spreadsheet? The template downloads with your current events. Edit it in Excel or Google Sheets, copy it all, headings included, then paste it below and choose Replace with pasted rows.</p>
+<details class="imp"><summary>Import from a spreadsheet</summary>
+<p class="s">Download the template, which includes your current events. Edit it in Excel or Google Sheets, then copy everything and paste it here.</p>
 <div class="bar"><button type="button" id="tpl">Download template</button></div>
-<label>Paste from Excel or a table (replaces the list). Use the order event, start date, end date, status, workstreams, or include the headings to use any order. Separate several workstreams with commas.</label>
+<label for="paste">Paste your rows</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Operations&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Integrations, Legal"></textarea>
-<div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
+<div class="bar"><button id="pbtn">Replace all events</button><button id="pabtn">Add to events</button></div>
+<p class="s" style="margin-top:8px">Without headings, use this column order: event, start date, end date, status, workstreams. Separate workstreams with commas.</p></details></div></details>
 <details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
 <p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
 <label>Presets</label><select id="preset"></select>
@@ -351,6 +353,8 @@ function build(){
  const now=new Date();
  const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
  let H;
+ // The Today line, left open where it would run through a label. Boxes are [x0,x1,y0,y1].
+ const todayLine=(tx,y0,y1,boxes,attrs)=>{let y=y0,d="";boxes.filter(b=>tx>b[0]-4&&tx<b[1]+4).sort((a,b)=>a[2]-b[2]).forEach(b=>{if(b[2]>y)d+=`M${tx} ${y}V${Math.min(b[2],y1)}`;y=Math.max(y,b[3])});if(y<y1)d+=`M${tx} ${y}V${y1}`;return `<path d="${d}" fill="none" ${attrs}/>`};
  if(ST.view==="gantt"){
   const L=250,R=W-40,rh=42,top=head+34,x=d=>L+20+(d-min)/(max-min)*(R-L-20);H=top+ev.length*rh+56;
   const tk=ticks(min,max);
@@ -383,13 +387,13 @@ function build(){
   body+=ticks(min,max).map(t=>{const tx=x(t[0]);return `<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="${c.tx}" opacity=".1"/><line x1="${tx}" x2="${tx}" y1="${ax}" y2="${ax+16}" stroke="${c.pri}" stroke-width="2"/><text x="${tx}" y="${ax+34}" text-anchor="middle" font-family="${F2}" font-size="12" font-weight="600" fill="${c.tx}">${esc(t[1])}</text>`}).join("");
   body+=`<path d="M${LX} ${ax}H${R-8}" stroke="${c.pri}" stroke-width="2"/><path d="M${R-10} ${ax-6}L${R+2} ${ax}L${R-10} ${ax+6}Z" fill="${c.pri}"/>`;
   body+=used.map(l=>`<rect x="${LX}" y="${l.y}" width="${R-LX}" height="${l.h}" fill="none" ${edge}/><g transform="translate(${LX+LB/2} ${l.y+l.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="${c.pri}">${l.nm.map((q,i)=>`<text x="0" y="${5+(i-(l.nm.length-1)/2)*17}">${esc(q)}</text>`).join("")}</g>`).join("")+`<line x1="${L}" x2="${L}" y1="${top}" y2="${bot}" ${edge}/>`;
-  let txt="";
+  let txt="";const boxes=[];
   body+=used.map(l=>l.items.map(p=>{const {e,x1,x2}=p,cy=l.y+l.off+p.k*l.rh+l.rh/2,st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
-   if(p.inside){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2;let ty=cy-(p.ln.length*15+p.dl.length*13)/2-2;
+   if(p.inside){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2;let ty=cy-(p.ln.length*15+p.dl.length*13)/2-2;const hw=Math.max(...p.ln.map(q=>tw(q,700,13,FR)),...p.dl.map(q=>tw(q,400,11,F2R)))/2;boxes.push([mx-hw,mx+hw,ty,ty+p.ln.length*15+p.dl.length*13+6]);
     txt+=`<g text-anchor="middle" fill="${f}">`+p.ln.map(q=>`<text x="${mx}" y="${ty+=15}" font-size="13" font-weight="700">${esc(q)}</text>`).join("")+p.dl.map(q=>`<text x="${mx}" y="${ty+=13}" font-family="${F2}" font-size="11">${esc(q)}</text>`).join("")+`</g>`}
-   else txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+13}" font-family="${F2}" font-size="11" fill="${c.tx}">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`);
+   else{const w=Math.max(tw(p.l,700,13,FR),tw(p.dt,400,11,F2R));boxes.push([p.end?p.tx-w:p.tx,p.end?p.tx:p.tx+w,cy-16,cy+19]);txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+13}" font-family="${F2}" font-size="11" fill="${c.tx}">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`)}
    return (e.b?`<rect x="${x1}" y="${cy-BH/2}" width="${x2-x1}" height="${BH}" rx="${Math.min(10,(x2-x1)/2)}" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`)+ARR(e,x1,x2,cy,12)}).join("")).join("");
-  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-6}" y2="${ax}" stroke="${c.pri}" stroke-width="3"/><text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+  if(ST.today==="1"&&now>min&&now<max)body+=todayLine(x(now),top-6,ax,boxes,`stroke="${c.pri}" stroke-width="3"`)+`<text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
   body+=txt;
  }else{
   const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
@@ -416,7 +420,7 @@ function build(){
   const ua=Math.max(1,...pl_.filter(p=>p.sl[0]==="a").map(p=>p.sl[1])),ub=Math.max(1,...pl_.filter(p=>p.sl[0]==="b").map(p=>p.sl[1])),LS=SP?(pl_.some(p=>p.ln.length>1)?60:46):62,ay=head+(ua-1)*LS+88;H=ay+(ub-1)*LS+122;
   body+=`<rect x="${pl-20}" y="${ay-9}" width="${W-2*pl+40}" height="18" rx="9" fill="${c.pri}"/>`;
   const tickSvg=ticks(min,max).map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${ay+9}" y2="${ay+14}" stroke="${c.pri}"/>${halo(`<text x="${x(t[0])}" y="${ay+28}" text-anchor="middle" font-family="${F2}" font-size="11" fill="${c.tx}">${esc(t[1])}</text>`,4,"")}`).join("");
-  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${head-6}" y2="${H-34}" stroke="${c.pri}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+  if(ST.today==="1"&&now>min&&now<max)body+=todayLine(x(now),head-6,H-34,pl_.map(p=>{const up=p.sl[0]==="a",len=32+(p.sl[1]-1)*LS,ty=up?ay-len:ay+len,n2=p.ln.length>1;return [p.x0,p.x1,ty+(up?(n2?-54:-40):2),ty+(up?-2:n2?54:40)]}).concat(ticks(min,max).map(t=>{const w=tw(t[1],400,11,F2R)/2;return [x(t[0])-w,x(t[0])+w,ay+17,ay+33]})),`stroke="${c.pri}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"`)+`<text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
   const lay=[];
   pl_.forEach(p=>{const[sd,lv]=p.sl,up=sd==="a",len=32+(lv-1)*LS,e=p.e,ty=up?ay-len:ay+len,tx=p.end?p.px-6:p.px+6,an=p.end?"end":"start",n2=p.ln.length>1,ly=up?ty-(n2?38:24):ty+18,dy=up?ty-8:ty+(n2?48:34);
    if(e.b)body+=`<rect x="${p.px}" y="${ay-5}" width="${Math.max(x(e.b)-p.px,3)}" height="10" rx="5" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="2"/>`;
