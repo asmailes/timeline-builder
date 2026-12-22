@@ -77,6 +77,8 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .cf{display:flex;justify-content:space-between;margin-top:8px}.cf button{font-size:12px;padding:3px 10px}
 .x{border:0;background:none;color:var(--mu);padding:0;border-radius:5px}.x:hover{background:var(--soft);color:var(--tx);border:0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lgr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lgr img{height:40px;max-width:160px;object-fit:contain;padding:4px;border:1px solid var(--bd);border-radius:6px}.lgr button{border-radius:999px;padding-left:16px;padding-right:16px}
+.bsv{margin-top:14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.bsv .bar{margin-top:8px}
 textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .tb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .seg{display:inline-flex;padding:3px;background:var(--seg);border-radius:9px;gap:2px}
@@ -244,7 +246,11 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 
 <div><label>Text</label><input type="color" id="c_tx"></div>
 <div><label>Background</label><input type="color" id="c_bg"></div>
-</div></div></details>
+</div>
+<label for="lgb">Logo</label><div class="lgr"><img id="lgi" alt="Your logo" hidden><button type="button" id="lgb">Add logo</button><button type="button" id="lgx" hidden>Remove logo</button><input type="file" id="lgf" accept="image/*" aria-label="Logo file" hidden></div>
+<div class="bsv" id="bsv" hidden><span>You have saved branding that this timeline doesn't use.</span><div class="bar"><button type="button" id="bsu">Use saved branding</button><button type="button" id="bsf">Forget it</button></div></div>
+<p class="s" style="margin-top:10px">Your branding is saved in this browser as the starting point for new work, here and in Org Chart Builder. Work you already have keeps its own look.</p>
+</div></details>
 </aside>
 <main>
 <div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button><button type="button" data-view="lanes">Swimlanes</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option><option value="lanes">Swimlanes</option></select><div class="exp"><button class="p" id="e_png">Download PNG</button><button id="e_svg">Download SVG</button><button id="e_html">Download HTML</button></div></div>
@@ -271,7 +277,7 @@ function openFonts(btn){const was=FPB===btn;closeFonts();if(was)return;const k=b
  document.body.appendChild(el);const r=btn.getBoundingClientRect();el.style.minWidth=Math.max(r.width,250)+"px";el.style.left=Math.max(8,Math.min(r.left,innerWidth-el.offsetWidth-8))+"px";
  const h=el.offsetHeight;el.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-h-4):r.bottom+4)+"px";
  const sel=el.querySelector('[aria-selected="true"]');if(sel)sel.scrollIntoView({block:"center"});
- el.onclick=e=>{const b=e.target.closest(".fi");if(!b)return;const v=b.dataset.f,inp=$(k);closeFonts();if(v==="__c"){inp.hidden=false;inp.focus()}else{ST[k]=v;inp.value=v;fontUI();draw()}btn.focus()};
+ el.onclick=e=>{const b=e.target.closest(".fi");if(!b)return;const v=b.dataset.f,inp=$(k);closeFonts();if(v==="__c"){inp.hidden=false;inp.focus()}else{ST[k]=v;inp.value=v;fontUI();draw();keepBrand({[k==="font"?"primaryFont":"secondaryFont"]:v})}btn.focus()};
  el.onkeydown=e=>{const it=[...el.querySelectorAll(".fi")],i=it.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();it[Math.min(it.length-1,i+1)].focus()}else if(e.key==="ArrowUp"){e.preventDefault();it[Math.max(0,i-1)].focus()}else if(e.key==="Escape"){closeFonts();btn.focus()}};
  (sel||el.querySelector(".fi")).focus()}
 document.addEventListener("mousedown",e=>{if(FP&&!FP.contains(e.target)&&!e.target.closest(".fbtn"))closeFonts()});
@@ -294,14 +300,16 @@ try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows){Obje
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
   (ST.cats||[]).forEach(k=>{const v=OLD[String(k.c).toLowerCase()];if(v&&["Done","Planned","Expected"].includes(k.n))k.c=v})}}
 // Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy that still matches it (fonts aside) counts as untouched; anything else is the visitor's own. Rows are changed in place.
+// True while the untouched example is on show, which is when saved branding is applied by itself.
+let FRESH=false;
 {let saved=null;try{saved=JSON.parse(localStorage.getItem("tl-v2")||"null")}catch(e){}
  const was=JSON.parse(EXAMPLE_RAW),now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
  // Columns added to the example after a copy was saved don't count as a difference.
  if(saved&&Array.isArray(saved.rows))for(const o of[was,now])o.rows=o.rows.map((r,i)=>Array.isArray(saved.rows[i])?r.slice(0,saved.rows[i].length):r);
- if(!saved||!saved.rows||!Object.keys(saved).some(own)){ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
+ if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
-const save=()=>{if(!READY)return;try{localStorage.setItem("tl-v2",JSON.stringify(ST));autoNote(true)}catch(e){autoNote(false)}};
+const save=()=>{if(!READY)return;FRESH=false;try{localStorage.setItem("tl-v2",JSON.stringify(ST));autoNote(true)}catch(e){autoNote(false)}};
 function autoNote(ok){const t=ok?"Saved in this browser. Save a project to keep a copy or move it to another computer.":"This browser isn't saving your work. Save a project to keep it.",p=$("auto");p.hidden=false;if(p.textContent!==t)p.textContent=t}
 // Work saved on an earlier visit gets the note straight away; the untouched example gets it after the first change.
 try{if(localStorage.getItem("tl-v2"))autoNote(true)}catch(e){autoNote(false)}
@@ -337,8 +345,47 @@ function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")
  else{const st=Math.max(1,Math.ceil(days/7/14));let d=new Date(min);d.setDate(d.getDate()+((8-d.getDay())%7));for(;d<=max;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*st))t.push([d,fs(d)])}
  return t}
 
+/* Saved branding: fonts, colors and a logo that new work starts with. The format is shared with Org Chart Builder
+   (docs/chart-format.md there). This page and brand-store.html are on the same address, so on timeline.axlepm.com
+   this is the copy every tool shares; the others reach it through brand-store.html. */
+const BKEY="axlepm:brand:v1",HEX=/^#[0-9a-f]{6}$/i,MAXLOGO=200000;
+const okLogo=l=>!!(l&&typeof l.src==="string"&&l.src.length<=MAXLOGO&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(l.src)&&+l.width>0&&+l.height>0);
+function logoSize(l){if(!okLogo(l))return null;const f=Math.min(200/l.width,48/l.height);return{src:l.src,w:Math.round(l.width*f),h:Math.round(l.height*f)}}
+function cleanBrand(b){const o={};if(!b||typeof b!=="object")return o;
+ for(const k of["primaryFont","secondaryFont"])if(typeof b[k]==="string"){const f=b[k].replace(/['"\\<>&;{}]/g,"").slice(0,60);if(f)o[k]=f}
+ for(const k of["brandColor","textColor","backgroundColor"])if(HEX.test(b[k]))o[k]=b[k].toLowerCase();
+ if(Array.isArray(b.teamColors)){const t=b.teamColors.filter(x=>HEX.test(x)).slice(0,12);if(t.length)o.teamColors=t}
+ if(okLogo(b.logo))o.logo={src:b.logo.src,width:+b.logo.width,height:+b.logo.height};return o}
+function savedBrand(){try{const s=JSON.parse(localStorage.getItem(BKEY)||"null");return s&&s.format==="axlepm-brand"&&s.formatVersion===1?cleanBrand(s.brand):{}}catch(e){return{}}}
+function writeBrand(b){try{localStorage.setItem(BKEY,JSON.stringify({format:"axlepm-brand",formatVersion:1,savedAt:new Date().toISOString(),brand:b&&Object.keys(b).length?b:null}))}catch(e){}brandUI()}
+// Only what was just changed is saved, so a tweak to an old timeline doesn't wipe the rest.
+const keepBrand=patch=>writeBrand(cleanBrand({...savedBrand(),...patch}));
+function useBrand(b){if(b.primaryFont)ST.font=b.primaryFont;if(b.secondaryFont)ST.font2=b.secondaryFont;
+ const c=ST.c;if(b.brandColor)c.pri=b.brandColor;if(b.textColor)c.tx=b.textColor;
+ // Row banding is a light tint made for the old background, so a new background goes back to the plain tint.
+ if(b.backgroundColor&&b.backgroundColor!==c.bg.toLowerCase()){c.bg=b.backgroundColor;c.alt=""}
+ // The first color is usually the brand color itself, so categories start from the second.
+ const t=b.teamColors;if(t)ST.cats.forEach((k,i)=>{k.c=t[(i+(t.length>ST.cats.length?1:0))%t.length]});
+ if(b.logo)ST.logo=b.logo}
+function brandUI(){const b=savedBrand(),c=ST.c,now={primaryFont:ST.font,secondaryFont:ST.font2,brandColor:c.pri.toLowerCase(),textColor:c.tx.toLowerCase(),backgroundColor:c.bg.toLowerCase()};
+ $("bsv").hidden=!(Object.keys(now).some(k=>b[k]&&b[k]!==now[k])||b.logo&&(!ST.logo||ST.logo.src!==b.logo.src))}
+function logoUI(){const l=okLogo(ST.logo)?ST.logo:null;$("lgi").hidden=$("lgx").hidden=!l;if(l){$("lgi").src=l.src;$("lgi").style.background=ST.c.bg}$("lgb").textContent=l?"Replace logo":"Add logo"}
+// Shrinks a logo to a small PNG, keeping its shape and see-through areas.
+async function readLogo(f){const u=URL.createObjectURL(f);try{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=u});
+ const w=img.naturalWidth||480,h=img.naturalHeight||132,svg=f.type==="image/svg+xml";
+ for(const[mw,mh]of[[480,132],[320,88],[160,44]]){const k=Math.min(mw/w,mh/h,svg?Infinity:1),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+  const x=cv.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(img,0,0,cv.width,cv.height);const src=cv.toDataURL("image/png");if(src.length<=MAXLOGO)return{src,width:cv.width,height:cv.height}}
+ throw 0}finally{URL.revokeObjectURL(u)}}
+$("lgb").onclick=()=>$("lgf").click();
+$("lgf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{ST.logo=await readLogo(f)}catch(x){note("That logo couldn't be read. Try a .png, .jpg or .svg file.");return}logoUI();draw();keepBrand({logo:ST.logo})};
+$("lgx").onclick=()=>{ST.logo=undefined;logoUI();draw();keepBrand({logo:undefined});$("lgb").focus()};
+$("bsu").onclick=()=>{useBrand(savedBrand());sync();draw();note("This timeline now uses your saved branding.")};
+$("bsf").onclick=()=>{writeBrand(null);note("Saved branding forgotten. This timeline hasn't changed.")};
+// Branding changed in another tab or tool: offer it here, or show it on the example.
+function freshBrand(){if(FRESH&&Object.keys(savedBrand()).length){READY=false;useBrand(savedBrand());sync();draw();READY=true}else brandUI()}
+addEventListener("storage",e=>{if(e.key===BKEY)freshBrand()});
 function build(){
- const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),HT=!!(ST.title||ST.sub),WIDE=HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
+ const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),LG=logoSize(ST.logo),HT=!!(ST.title||ST.sub||LG),WIDE=!!LG||HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" font-family="${F}">`,body="";
  const col=s=>CT(s).c,D=s=>CT(s).d;
  const halo=(t,w,a)=>`<g ${a} aria-hidden="true" stroke="${c.bg}" stroke-width="${w}" stroke-linejoin="round">${t.replace(/fill="[^"]*"/g,`fill="${c.bg}"`).replace(/ opacity="[^"]*"/g,"")}</g><g ${a}>${t}</g>`;
@@ -350,7 +397,7 @@ function build(){
  const ev=ev0.filter(e=>(e.b||e.a)>=min&&e.a<=max).map(e=>({...e,oa:e.a,ob:e.b,a:e.a<min?min:e.a,b:e.b&&e.b>max?max:e.b,cr:!!(e.b&&e.b>max),cl:!!(e.b&&e.a<min)}));
  if(!ev.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">No events fall inside the selected timeline dates</text></svg>`;
  const legend=y=>{const it=ST.cats.map(k=>[k,34+k.n.length*7]);let x=WIDE?40:W-40-it.reduce((a,b)=>a+b[1],0);return it.map(([k,w])=>{const r=`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/><text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
- const titleSvg=(ST.title||ST.sub)?`<text x="40" y="40" font-size="28" font-weight="700" fill="${c.pri}">${esc(ST.title)}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(ST.sub)}</text>`:"";
+ const titleSvg=((ST.title||ST.sub)?`<text x="40" y="40" font-size="28" font-weight="700" fill="${c.pri}">${esc(ST.title)}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(ST.sub)}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
  const now=new Date();
  const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
  let H;
@@ -496,11 +543,12 @@ $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||S
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
 function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
- const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k]}
+ const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k];logoUI();brandUI()}
 $("preset").innerHTML="<option value=''>Choose…</option>"+Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join("");
-$("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw()};
-[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
-Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw()}));
+$("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw();
+ keepBrand({brandColor:p[0],textColor:p[4],backgroundColor:p[5],teamColors:[...new Set(p.slice(0,4).map(x=>x.toLowerCase()))]})};
+[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw();if(k==="font"||k==="font2")keepBrand({[k==="font"?"primaryFont":"secondaryFont"]:ST[k]})}));
+Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw();keepBrand({[{pri:"brandColor",tx:"textColor",bg:"backgroundColor"}[k]]:e.target.value})}));
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
 $("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
 let CAL=null;
@@ -552,14 +600,15 @@ const picName=ext=>dlName(VIEW_FILE[ST.view]||"timeline",ext);
 async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}catch(e){}
  if(d){try{await d.save({filename:name,data:blob});note("Saved "+name);return}catch(e){note("Save cancelled or blocked.");return}}
  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
-const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify(ST))));
+// The logo is left out of keys: it would make them too long to paste. Project files keep it.
+const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify({...ST,logo:undefined}))));
 function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$/i;
  const rr=o.rows.filter(r=>Array.isArray(r)).map(r=>[0,1,2,3].map(i=>String(r[i]==null?"":r[i])).concat([Array.isArray(r[4])?r[4]:[]]));
  const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
  const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
  if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;if(["11","13","15","17"].includes(o.fz))ST.fz=o.fz;
- rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
+ rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.c=c;ST.logo=okLogo(o.logo)?o.logo:undefined;sync();rows();draw()}
 // A page dialog, because confirm() is blocked in some embedded views.
 function ask(h,t,yes){const d=$("rep");$("rep_h").textContent=h;$("rep_t").textContent=t;$("rep_y").textContent=yes;
  d.returnValue="";d.showModal();return new Promise(ok=>d.addEventListener("close",()=>ok(d.returnValue==="yes"),{once:true}))}
@@ -581,6 +630,7 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
 
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw();note(ST.view==="lanes"&&!wsList().length?"Give your events workstreams in the Events list to split the timeline into lanes.":"")});
+if(FRESH)useBrand(savedBrand());
 sync();rows();draw();READY=true;
 </script><script>
 {
