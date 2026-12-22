@@ -182,10 +182,14 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 .axrail a:focus-visible{outline:2px solid var(--ax-ink);outline-offset:3px;border-radius:999px}
 .axsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:640px){.axrail a:not([aria-current]) span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
-.axfoot{grid-column:1/-1;border-top:1px solid var(--ax-line);background:var(--ax-strip);padding:18px 20px 24px;color:var(--ax-mute);font:400 14px/1.5 Inter,system-ui,sans-serif}
-.axlegal{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
+.axfoot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 18px;border-top:1px solid var(--ax-line);background:var(--ax-strip);padding:8px 20px;color:var(--ax-mute);font:400 13px/20px Inter,system-ui,sans-serif}
+.axlegal{display:flex;flex-wrap:wrap;gap:0 18px}
 .axfoot a{color:var(--ax-hot);font-weight:500;text-decoration:underline;text-underline-offset:2px}
 .axfoot a:hover{color:var(--ax-ink)}
+/* Desktop: a 37px bar that stays in view. The left panel stops above it; otherwise the panel covers the links. */
+@media(min-width:901px){html{scroll-padding-bottom:37px}.axfoot{position:sticky;bottom:0;z-index:20;box-sizing:border-box;height:37px}aside{max-height:calc(100vh - 52px - 37px)!important}}
+/* Phone: the short "LinkedIn" label keeps it to one line, with links tall enough to tap */
+@media(max-width:640px){.axfoot{padding:2px 16px;gap:0 12px}.axfoot .axlong{display:none}.axlegal{gap:0 12px}.axfoot a{display:inline-flex;align-items:center;min-height:44px}}
 
 /* One bar: the rail is the tool switcher inside the header (brand | rail | account) */
 .axh .axrail{grid-column:auto;flex:1;min-width:0;background:none;border:0;padding:6px 0}
@@ -811,5 +815,5 @@ document.addEventListener('click',e=>{if(!tip.hidden&&!tip.contains(e.target))cl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d')setTimeout(close,0)});
 }
 </script>
-<footer class="axfoot"><a href="https://www.linkedin.com/in/alexsmailes/" target="_blank" rel="noopener">Follow me on LinkedIn</a> for new tools.<nav class="axlegal" aria-label="About and policies"><a href="https://axlepm.com/about">About</a><a href="mailto:hello@axlepm.com">Contact</a><a href="https://axlepm.com/privacy">Privacy</a><a href="https://axlepm.com/terms">Terms</a></nav></footer>
+<footer class="axfoot"><span><a href="https://www.linkedin.com/in/alexsmailes/" target="_blank" rel="noopener"><span class="axlong">Follow me on </span>LinkedIn</a><span class="axlong"> for new tools.</span></span><nav class="axlegal" aria-label="About and policies"><a href="https://axlepm.com/about">About</a><a href="mailto:hello@axlepm.com">Contact</a><a href="https://axlepm.com/privacy">Privacy</a><a href="https://axlepm.com/terms">Terms</a></nav></footer>
 </body></html>
