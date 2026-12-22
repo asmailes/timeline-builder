@@ -352,6 +352,54 @@ test("workstreams: rename, recolor and delete from a lane label", async () => {
   assert.deepEqual(p.errors, []);
 });
 
+test("filter: the title names the workstream, on screen and in every download", async () => {
+  const p = await open(), title = p.locator("#stage svg > text").first(), pick = n => p.locator("#wf button", { hasText: n }).click();
+  await p.evaluate(() => { ST.today = "0"; window.saved = []; save_ = async (n, b) => { saved.push(await b.text()); }; }); // the Today line moves with the clock, which would spoil the comparison below
+  for (const view of ["line", "gantt"]) {
+    await p.locator(`[data-view="${view}"]`).click();
+    await pick("All workstreams");
+    const plain = await p.locator("#stage").innerHTML();
+    assert.equal(await title.textContent(), "Project timeline");
+    await pick("Legal");
+    assert.equal(await title.textContent(), "Project timeline: Legal");
+    for (const id of ["e_svg", "e_html"]) await p.locator("#" + id).click();
+    await p.waitForFunction(() => saved.length === 2);
+    assert.deepEqual(await p.evaluate(() => saved.splice(0).map(t => t.includes(">Project timeline: Legal</text>"))), [true, true]);
+    await p.evaluate(() => wsRename("Legal", "Contracts & legal"));
+    assert.equal(await title.textContent(), "Project timeline: Contracts & legal");
+    await p.evaluate(() => wsRename("Contracts & legal", "Legal"));
+    await pick("All workstreams");
+    assert.equal(await p.locator("#stage").innerHTML(), plain);
+  }
+  // Swimlanes labels the lane instead, and the title field itself never changes.
+  await pick("Legal");
+  await lanes(p);
+  assert.equal(await title.textContent(), "Project timeline");
+  assert.equal(await p.evaluate(() => ST.title), "Project timeline");
+  assert.deepEqual(p.errors, []);
+});
+
+test("filter: a long title is shortened before the workstream's name", async () => {
+  const p = await open();
+  const got = await p.evaluate(() => {
+    const long = "Regional distribution centre consolidation ".repeat(5).trim(), logo = { src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", width: 200, height: 50 };
+    const show = (title, w, l) => { Object.assign(ST, { view: "gantt", title, logo: l }); WF = w; draw(); const t = document.querySelector("#stage svg > text"), b = t.getBBox(); return [t.textContent, b.x + b.width <= (l ? 940 : 1165)]; };
+    ST.rows[0][4] = [];
+    const out = [show(long, "Legal", null), show(long, "Legal", logo), show("", "Legal", null), show("Plan", "", null)];
+    wsRename("Legal", long);
+    return [...out, show("Plan", long, logo), show(long, long, logo)];
+  });
+  for (const [t, fits] of got) assert.ok(fits, t);
+  const t = got.map(g => g[0]);
+  assert.match(t[0], /…: Legal$/);
+  assert.match(t[1], /…: Legal$/);
+  assert.equal(t[2], "Legal");
+  assert.equal(t[3], "Plan: No workstream");
+  assert.match(t[4], /^Plan: Regional.*…$/);
+  assert.match(t[5], /^Regional.*…: Regional.*…$/);
+  assert.deepEqual(p.errors, []);
+});
+
 test("the calendar has its Today and Clear buttons", async () => {
   const p = await open();
   await p.locator("#rng .cal").first().click();

@@ -486,12 +486,14 @@ $("bsf").onclick=()=>{writeBrand(null);note("Saved branding forgotten. This time
 function freshBrand(){if(FRESH&&Object.keys(savedBrand()).length){READY=false;useBrand(savedBrand());sync();draw();READY=true}else brandUI()}
 addEventListener("storage",e=>{if(e.key===BKEY)freshBrand()});
 function build(){
- const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),LG=logoSize(ST.logo),HT=!!(ST.title||ST.sub||LG),WIDE=!!LG||HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
+ // While a filter is on, the title ends with the workstream's name. Swimlanes doesn't need it, because its one lane is already labeled.
+ const WN=WF===null||ST.view==="lanes"?"":WF||"No workstream",TT=[ST.title,WN].filter(Boolean).join(": ");
+ const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),LG=logoSize(ST.logo),HT=!!(TT||ST.sub||LG),WIDE=!!LG||HT&&W-80-LW<Math.max(TT.length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" font-family="${F}">`,body="";
  const col=s=>CT(s).c,D=s=>CT(s).d;
  const halo=(t,w,a)=>`<g ${a} aria-hidden="true" stroke="${c.bg}" stroke-width="${w}" stroke-linejoin="round">${t.replace(/fill="[^"]*"/g,`fill="${c.bg}"`).replace(/ opacity="[^"]*"/g,"")}</g><g ${a}>${t}</g>`;
  const ARR=(e,x1,x2,cy,h,fl=D(e.s)?c.bg:col(e.s),sk=col(e.s))=>{const st=`fill="${fl}" stroke="${sk}" stroke-width="2" stroke-linejoin="round"`;return (e.cr?`<path d="M${x2-1} ${cy-h}L${x2+15} ${cy}L${x2-1} ${cy+h}Z" ${st}/>`:"")+(e.cl?`<path d="M${x1+1} ${cy-h}L${x1-15} ${cy}L${x1+1} ${cy+h}Z" ${st}/>`:"")};
- if(!ev0.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">${WF===null?"Add events with valid dates to see your timeline":"No events with valid dates in this workstream"}</text></svg>`;
+ if(!ev0.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">${WF===null?"Add events with valid dates to see your timeline":esc(WF?"No events with valid dates in "+WF:"No events with valid dates outside a workstream")}</text></svg>`;
  let amin=ev0[0].a,amax=new Date(ev0.reduce((m,e)=>Math.max(m,+(e.b||e.a)),0));
  const pad=Math.max((amax-amin)*.04,864e5*3);amin=new Date(+amin-pad);amax=new Date(+amax+pad);
  let min=pd(ST.rs)||amin,max=pd(ST.re)||amax;if(!(max>min)){min=amin;max=amax}
@@ -503,8 +505,10 @@ function build(){
  // Shortens text to a width, by whole characters so emoji aren't split.
  const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;const q=[...t];while(q.length>1&&tw(q.join("").trimEnd()+"…",wt,sz,fam)>w)q.pop();return q.join("").trimEnd()+"…"};
  // A long title gets smaller, down to 18px, before it's shortened. It leaves room for the logo, or for the key when they share a line.
- const HW=W-80-(LG?LG.w+24:0)-(WIDE?0:LW+20);let TZ=28;while(TZ>18&&tw(ST.title,700,TZ,FR)>HW)TZ--;
- const titleSvg=((ST.title||ST.sub)?`<text x="40" y="40" font-size="${TZ}" font-weight="700" fill="${c.pri}">${esc(cut(ST.title,HW,700,TZ,FR))}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(cut(ST.sub,HW,400,15,F2R))}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
+ const HW=W-80-(LG?LG.w+24:0)-(WIDE?0:LW+20);let TZ=28;while(TZ>18&&tw(TT,700,TZ,FR)>HW)TZ--;
+ // When it still doesn't fit, the title is shortened before the workstream's name, which gets at least half the line.
+ const fitT=()=>{const m=(t,w)=>cut(t,w,700,TZ,FR),w=t=>tw(t,700,TZ,FR);if(!WN||!ST.title||w(TT)<=HW)return m(TT,HW);const n=": "+m(WN,Math.max(HW/2,HW-w(ST.title+": "))-w(": "));return m(ST.title,HW-w(n))+n};
+ const titleSvg=((TT||ST.sub)?`<text x="40" y="40" font-size="${TZ}" font-weight="700" fill="${c.pri}">${esc(fitT())}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(cut(ST.sub,HW,400,15,F2R))}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
  let H;
  // The Today line, left open where it would run through a label. Boxes are [x0,x1,y0,y1].
  const todayLine=(tx,y0,y1,boxes,attrs)=>{let y=y0,d="";boxes.filter(b=>tx>b[0]-4&&tx<b[1]+4).sort((a,b)=>a[2]-b[2]).forEach(b=>{if(b[2]>y)d+=`M${tx} ${y}V${Math.min(b[2],y1)}`;y=Math.max(y,b[3])});if(y<y1)d+=`M${tx} ${y}V${y1}`;return `<path d="${d}" fill="none" ${attrs}/>`};
