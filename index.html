@@ -227,12 +227,22 @@ const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFF
 const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
  rows:[["Kickoff","2026-01-12","","Done"],["Discovery","2026-01-19","2026-03-06","Done"],["Design sign-off","2026-03-20","","Done"],["Build phase","2026-03-23","2026-07-31","Planned"],["Pilot launch","2026-06-15","","Planned"],["Full rollout","2026-09-14","2026-10-30","Expected"],["Project close","2026-12-11","","Expected"]]};
+// The example's dates above are written for April 2026. EXAMPLE_NOW moves them to the current month, in whole weeks so weekdays and durations stay the same.
+const EXAMPLE_RAW=JSON.stringify(ST);
+const EXAMPLE_NOW=(()=>{const n=new Date(),wk=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),1)-Date.UTC(2026,3,1))/6048e5);
+ const mv=s=>s&&new Date(Date.parse(s)+wk*6048e5).toISOString().slice(0,10);
+ const rows=JSON.parse(EXAMPLE_RAW).rows.map(r=>[r[0],mv(r[1]),mv(r[2]),...r.slice(3)]),ys=rows.flatMap(r=>[r[1],r[2]]).filter(Boolean).map(d=>d.slice(0,4)).sort(),a=ys[0],b=ys[ys.length-1];
+ return{rows,sub:"Key milestones, "+(a===b?a:a+"–"+b)}})();
 try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,s)}catch(e){}
 // Saved timelines still on the old default colors move to the AxlePM defaults; any color someone picked is kept.
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
   (ST.cats||[]).forEach(k=>{const v=OLD[String(k.c).toLowerCase()];if(v&&["Done","Planned","Expected"].includes(k.n))k.c=v})}}
-const save=()=>{try{localStorage.setItem("tl-v2",JSON.stringify(ST))}catch(e){}};
+// Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy identical to it (fonts aside) counts as untouched; anything else is the visitor's own.
+{const same=o=>JSON.stringify({...o,font:"",font2:""});if(same(ST)===same(JSON.parse(EXAMPLE_RAW)))Object.assign(ST,EXAMPLE_NOW)}
+// Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
+let READY=false;
+const save=()=>{if(!READY)return;try{localStorage.setItem("tl-v2",JSON.stringify(ST))}catch(e){}};
 
 function pd(s){s=String(s||"").trim();if(!s)return null;let m;
  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3]);
@@ -395,7 +405,7 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
 
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw()});
-sync();rows();draw();
+sync();rows();draw();READY=true;
 </script><script>
 {
 /* AxlePM shared header: links between the free tools. */
