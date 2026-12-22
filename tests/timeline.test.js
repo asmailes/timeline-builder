@@ -352,6 +352,58 @@ test("workstreams: rename, recolor and delete from a lane label", async () => {
   assert.deepEqual(p.errors, []);
 });
 
+test("filter: the chart and every download name the workstream", async () => {
+  const p = await open(), tag = p.locator("#stage [data-tag]"), pick = n => p.locator("#wf button", { hasText: n }).click();
+  await p.evaluate(() => { window.saved = []; save_ = async (n, b) => { saved.push(b.type.startsWith("image/png") ? "png" : await b.text()); }; });
+  await p.evaluate(() => { ST.today = "0"; }); // the Today line moves with the clock, which would spoil the comparison below
+  for (const view of ["line", "gantt"]) {
+    await p.locator(`[data-view="${view}"]`).click();
+    await pick("All workstreams");
+    const plain = await p.locator("#stage").innerHTML();
+    assert.equal(await tag.count(), 0);
+    await pick("Legal");
+    assert.equal(await tag.textContent(), "Legal");
+    for (const id of ["e_svg", "e_html"]) await p.locator("#" + id).click();
+    await p.waitForFunction(() => saved.length === 2);
+    assert.deepEqual(await p.evaluate(() => saved.splice(0).map(t => /data-tag="workstream".*?>Legal<\/text>/.test(t))), [true, true]);
+    await p.evaluate(() => wsRename("Legal", "Contracts & legal"));
+    assert.equal(await tag.textContent(), "Contracts & legal");
+    await p.evaluate(() => wsRename("Contracts & legal", "Legal"));
+    await pick("All workstreams");
+    assert.equal(await p.locator("#stage").innerHTML(), plain);
+  }
+  // Same color as its lane label, which Swimlanes shows instead of the name.
+  await pick("Legal");
+  const color = await tag.locator("rect").getAttribute("fill");
+  await lanes(p);
+  assert.equal(await tag.count(), 0);
+  assert.equal(await labelColor(p, "Legal"), color);
+  assert.deepEqual(p.errors, []);
+});
+
+test("filter: the name stays clear of the title, key and logo", async () => {
+  const p = await open();
+  const bad = await p.evaluate(() => {
+    const out = [], logo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", long = "Regional distribution centre consolidation ".repeat(5).trim();
+    wsRename("Legal", long);
+    for (const view of ["line", "gantt"]) for (const title of ["", "Plan", long]) for (const sub of ["", "Sub"]) for (const l of [null, { src: logo, width: 200, height: 100 }]) for (const f of [long, ""]) {
+      if (!f) ST.rows[0][4] = [];
+      Object.assign(ST, { view, title, sub, logo: l }); WF = f; draw();
+      const g = document.querySelector("#stage [data-tag]"), a = g.getBBox();
+      if (!!l !== !!document.querySelector("#stage image")) out.push([view, "logo missing"]);
+      for (const e of document.querySelectorAll("#stage svg text, #stage svg image, #stage svg > rect:not(:first-of-type)")) {
+        if (g.contains(e) || !e.getBBox().width) continue;
+        const b = e.getBBox();
+        if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) out.push([view, title.slice(0, 4), sub, !!l, f.slice(0, 4), e.textContent]);
+      }
+      if (a.x + a.width > 1160) out.push([view, "too wide"]);
+    }
+    return out;
+  });
+  assert.deepEqual(bad, []);
+  assert.deepEqual(p.errors, []);
+});
+
 test("the calendar has its Today and Clear buttons", async () => {
   const p = await open();
   await p.locator("#rng .cal").first().click();
