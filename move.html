@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved | AxlePM</title></head>
+<body>
+<p>This tool now lives at axlepm.com. This page hands over work saved in your browser at the old address. Nothing is sent to a server.</p>
+<script>
+// Loaded in a hidden frame by the tool at its new address. Only https://axlepm.com can read the reply.
+if(parent!==window){const data={};for(const k of ["tl-v2", "axlepm:brand:v1"])try{const v=localStorage.getItem(k);if(v!==null)data[k]=v}catch(e){}
+parent.postMessage({type:"axlepm-move",data},"https://axlepm.com")}
+</script>
+</body>
+</html>
