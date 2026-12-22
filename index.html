@@ -284,32 +284,38 @@ function build(){
    return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(e.l.slice(0,30))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}" opacity=".65">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
   if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
  }else if(ST.view==="lanes"){
-  const LX=30,LB=150,L=LX+LB,R=W-30,AH=30,GAP=8,RH=48,top=head+AH+GAP,x=d=>L+16+(d-min)/(max-min)*(R-L-32);
+  const LX=30,LB=46,L=LX+LB,R=W-30,top=head+26,x=d=>L+16+(d-min)/(max-min)*(R-L-32);
   const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;while(t.length>1&&tw(t+"…",wt,sz,fam)>w)t=t.slice(0,-1).trimEnd();return t+"…"};
+  const wrap=(t,w,sz)=>{const ln=[];t.split(/\s+/).forEach(q=>{const j=ln.length?ln[ln.length-1]+" "+q:q;if(ln.length&&tw(j,700,sz,FR)<=w)ln[ln.length-1]=j;else ln.push(q)});return ln};
   const on=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(q=>q<=.03928?q/12.92:((q+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];return l>.18?"#1B2A4A":"#FFFFFF"};
   // Lanes follow the order teams first appear in the event list; events without a team go last.
   const key=t=>t.toLowerCase(),lanes=new Map();
   ST.rows.map(r=>String(r[TEAM]||"").trim()).filter(Boolean).concat("").forEach(t=>{if(!lanes.has(key(t)))lanes.set(key(t),{n:t||"No team",ev:[]})});
   ev.forEach(e=>lanes.get(key(e.tm)).ev.push(e));
-  let y=top;const used=[...lanes.values()].filter(l=>l.ev.length).map(l=>{
-   const sub=[];
-   const items=l.ev.map(e=>{
-    const x1=x(e.a),x2=e.b?Math.max(x(e.b),x1+4):x1,s0=e.b?x1-(e.cl?15:0):x1-11,s1=e.b?x2+(e.cr?15:0):x1+11,dt=e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa),wl=tw(e.l,600,13,FR),wd=tw(dt,400,11,F2R),w=Math.max(wl,wd)+4;
-    // The name goes inside a bar that has room for it, otherwise beside the shape, on whichever side fits.
-    const inside=!!e.b&&x2-x1>=Math.max(wl+18,wd),roomR=R-6-(s1+7),roomL=s0-7-(L+6),end=!inside&&w>roomR&&roomL>roomR,room=end?roomL:roomR,tx=inside?x1:end?s0-7:s1+7;
-    const p={e,x1,x2,dt,inside,end,tx,l:inside?e.l:cut(e.l,room,600,13,FR),x0:inside?s0:end?tx-Math.min(w,room):s0,xe:inside?s1:end?s1:tx+Math.min(w,room)};
-    let k=0;while(sub[k]&&sub[k].some(q=>p.x0<q.xe+10&&p.xe>q.x0-10))k++;(sub[k]=sub[k]||[]).push(p);p.k=k;return p});
-   const words=l.n.split(/\s+/),ln=[];words.forEach(q=>{const j=ln.length?ln[ln.length-1]+" "+q:q;if(ln.length&&tw(j,700,14,FR)<=LB-24)ln[ln.length-1]=j;else ln.push(q)});
-   const h=Math.max(sub.length*RH+12,Math.min(ln.length,3)*17+18),o={items,h,y,off:(h-sub.length*RH)/2,ln:ln.slice(0,3).map((q,i)=>cut(i===2&&ln.length>3?q+" "+ln[3]:q,LB-24,700,14,FR))};y+=h+GAP;return o});
-  const bot=y-GAP;H=bot+44;
-  const tk=ticks(min,max),onp=on(c.pri);
-  body+=`<rect x="${L}" y="${head}" width="${R-L}" height="${AH}" fill="${c.pri}"/>`+used.map(l=>`<rect x="${L}" y="${l.y}" width="${R-L}" height="${l.h}" fill="${c.bg}" stroke="${c.tx}" stroke-opacity=".22"/><rect x="${LX}" y="${l.y}" width="${LB}" height="${l.h}" fill="${c.pri}"/>${l.ln.map((q,i)=>`<text x="${LX+12}" y="${l.y+l.h/2+5+(i-(l.ln.length-1)/2)*17}" font-size="14" font-weight="700" fill="${onp}">${esc(q)}</text>`).join("")}`).join("");
-  body+=tk.map((t,i)=>{const tx=x(t[0]),lim=tk[i+1]?x(tk[i+1][0]):R;return `<line x1="${tx}" x2="${tx}" y1="${head+6}" y2="${head+AH-6}" stroke="${onp}" opacity=".5"/>`+used.map(l=>`<line x1="${tx}" x2="${tx}" y1="${l.y}" y2="${l.y+l.h}" stroke="${c.tx}" opacity=".12"/>`).join("")+(tw(t[1],600,12,F2R)+8<=lim-tx?`<text x="${tx+6}" y="${head+AH/2+4}" font-family="${F2}" font-size="12" font-weight="600" fill="${onp}">${esc(t[1])}</text>`:"")}).join("");
-  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${head+AH}" y2="${bot+10}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${bot+27}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
-  body+=used.map(l=>l.items.map(p=>{const {e,x1,x2}=p,cy=l.y+l.off+p.k*RH+(p.inside?18:RH/2),st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
-   const sh=e.b?`<rect x="${x1}" y="${cy-12}" width="${x2-x1}" height="24" rx="4" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`;
-   const date=(tx,ty)=>`<text x="${tx}" y="${ty}" font-family="${F2}" font-size="11" fill="${c.tx}" opacity=".75">${esc(p.dt)}</text>`;
-   return sh+ARR(e,x1,x2,cy,12)+(p.inside?`<text x="${x1+9}" y="${cy+4.5}" font-size="13" font-weight="600" fill="${D(e.s)?c.tx:on(col(e.s))}">${esc(p.l)}</text>`+halo(date(x1,cy+25),4,""):halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="600" fill="${c.tx}">${esc(p.l)}</text>`+date(p.tx,cy+13),4,`text-anchor="${an}"`))}).join("")).join("");
+  // Overlapping events stack in rows inside their lane. BH is the height of a block.
+  const pack=BH=>{let y=top;const out=[...lanes.values()].filter(l=>l.ev.length).map(l=>{
+   const sub=[],items=l.ev.map(e=>{
+    const x1=x(e.a),x2=e.b?Math.max(x(e.b),x1+4):x1,s0=e.b?x1-(e.cl?15:0):x1-11,s1=e.b?x2+(e.cr?15:0):x1+11,dt=e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa);
+    // The name and dates go inside a block that has room for them, otherwise beside the shape, on whichever side fits.
+    const bw=x2-x1-12,ln=wrap(e.l,bw,13),d1=e.ob?[fs(e.oa)+" – "+fs(e.ob)]:[],dl=d1.length&&tw(d1[0],400,11,F2R)>bw?[fs(e.oa)+" –",fs(e.ob)]:d1;
+    const inside=!!e.b&&ln.every(q=>tw(q,700,13,FR)<=bw)&&dl.every(q=>tw(q,400,11,F2R)<=bw)&&ln.length*15+dl.length*13<=BH-6;
+    const w=Math.max(tw(e.l,700,13,FR),tw(dt,400,11,F2R))+4,roomR=R-6-(s1+7),roomL=s0-7-(L+6),end=!inside&&w>roomR&&roomL>roomR,room=end?roomL:roomR,tx=end?s0-7:s1+7;
+    const p={e,x1,x2,dt,dl,ln,inside,end,tx,l:cut(e.l,room,700,13,FR),x0:!inside&&end?tx-Math.min(w,room):s0,xe:inside||end?s1:tx+Math.min(w,room)};
+    let k=0;while(sub[k]&&sub[k].some(q=>p.x0<q.xe+4&&p.xe>q.x0-4))k++;(sub[k]=sub[k]||[]).push(p);p.k=k;return p});
+   const rh=BH+10,h0=Math.max(sub.length*rh+14,Math.min(140,Math.ceil(Math.max(...l.n.split(/\s+/).map(q=>tw(q,700,14,FR))))+20)),h=wrap(l.n,h0-16,14).length>2?Math.max(h0,140):h0,nm=wrap(l.n,h-16,14),o={items,h,y,rh,n:sub.length,off:(h-sub.length*rh)/2,nm:(nm.length>2?[nm[0],nm.slice(1).join(" ")]:nm).map(q=>cut(q,h-16,700,14,FR))};y+=h;return o});return out};
+  let BH=64,used=pack(BH);if(used.reduce((t,l)=>t+l.n,0)>6)used=pack(BH=40);
+  const last=used[used.length-1],bot=last.y+last.h,ax=bot+12,edge=`stroke="${c.tx}" stroke-opacity=".55"`;H=ax+62;
+  body+=ticks(min,max).map(t=>{const tx=x(t[0]);return `<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="${c.tx}" opacity=".1"/><line x1="${tx}" x2="${tx}" y1="${ax}" y2="${ax+16}" stroke="${c.pri}" stroke-width="2"/><text x="${tx}" y="${ax+34}" text-anchor="middle" font-family="${F2}" font-size="12" font-weight="600" fill="${c.tx}">${esc(t[1])}</text>`}).join("");
+  body+=`<path d="M${LX} ${ax}H${R-8}" stroke="${c.pri}" stroke-width="2"/><path d="M${R-10} ${ax-6}L${R+2} ${ax}L${R-10} ${ax+6}Z" fill="${c.pri}"/>`;
+  body+=used.map(l=>`<rect x="${LX}" y="${l.y}" width="${R-LX}" height="${l.h}" fill="none" ${edge}/><g transform="translate(${LX+LB/2} ${l.y+l.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="${c.pri}">${l.nm.map((q,i)=>`<text x="0" y="${5+(i-(l.nm.length-1)/2)*17}">${esc(q)}</text>`).join("")}</g>`).join("")+`<line x1="${L}" x2="${L}" y1="${top}" y2="${bot}" ${edge}/>`;
+  let txt="";
+  body+=used.map(l=>l.items.map(p=>{const {e,x1,x2}=p,cy=l.y+l.off+p.k*l.rh+l.rh/2,st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
+   if(p.inside){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2;let ty=cy-(p.ln.length*15+p.dl.length*13)/2-2;
+    txt+=`<g text-anchor="middle" fill="${f}">`+p.ln.map(q=>`<text x="${mx}" y="${ty+=15}" font-size="13" font-weight="700">${esc(q)}</text>`).join("")+p.dl.map(q=>`<text x="${mx}" y="${ty+=13}" font-family="${F2}" font-size="11">${esc(q)}</text>`).join("")+`</g>`}
+   else txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+13}" font-family="${F2}" font-size="11" fill="${c.tx}" opacity=".75">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`);
+   return (e.b?`<rect x="${x1}" y="${cy-BH/2}" width="${x2-x1}" height="${BH}" rx="${Math.min(10,(x2-x1)/2)}" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`)+ARR(e,x1,x2,cy,12)}).join("")).join("");
+  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-6}" y2="${ax}" stroke="${c.pri}" stroke-width="3"/><text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+  body+=txt;
  }else{
   const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
   const slots=[];for(let l=1;l<=MAXL;l++)slots.push(["a",l],["b",l]);
