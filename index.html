@@ -205,7 +205,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <div class="bar"><button id="gk">Get key</button><button id="lk">Load key</button></div></div></details>
 </aside>
 <main>
-<div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option></select><div class="exp"><button class="p" id="e_png">Download PNG</button><button id="e_svg">Download SVG</button><button id="e_html">Download HTML</button></div></div>
+<div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button><button type="button" data-view="lanes">Swimlanes</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option><option value="lanes">Swimlanes</option></select><div class="exp"><button class="p" id="e_png">Download PNG</button><button id="e_svg">Download SVG</button><button id="e_html">Download HTML</button></div></div>
 <div class="wf" id="wf" role="group" aria-label="Filter by workstream" hidden></div>
 <div id="stage"></div>
 <p class="s cap">PNG drops straight into PowerPoint. In PowerPoint, an SVG can be converted to editable shapes (right-click, then Convert to Shape). Custom fonts show only where they are installed.</p>
@@ -267,7 +267,7 @@ function wsTidy(){ST.rows.forEach(r=>{r[4]=wsClean(r[4])})}
 // Filter: null shows everything, "" shows events with no workstream. Not saved, so a reopened timeline is always complete.
 let WF=null;
 const wsHit=(r,w)=>w===null||(w===""?!rws(r).length:rws(r).includes(w));
-function events(){return ST.rows.filter(r=>wsHit(r,WF)).map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
+function events(){return ST.rows.filter(r=>wsHit(r,WF)).map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b),w:rws(r)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
 
 function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")u=days>1000?"year":days>100?"month":"week";const t=[];
  if(u==="year"){const st=Math.max(1,Math.ceil(days/365/12));for(let y=min.getFullYear()+(min.getMonth()||min.getDate()>1?1:0);new Date(y,0,1)<=max;y+=st)t.push([new Date(y,0,1),""+y])}
@@ -290,6 +290,7 @@ function build(){
  const legend=y=>{const it=ST.cats.map(k=>[k,34+k.n.length*7]);let x=WIDE?40:W-40-it.reduce((a,b)=>a+b[1],0);return it.map(([k,w])=>{const r=`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/><text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
  const titleSvg=(ST.title||ST.sub)?`<text x="40" y="40" font-size="28" font-weight="700" fill="${c.pri}">${esc(ST.title)}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}" opacity=".7">${esc(ST.sub)}</text>`:"";
  const now=new Date();
+ const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
  let H;
  if(ST.view==="gantt"){
   const L=250,R=W-40,rh=42,top=head+34,x=d=>L+20+(d-min)/(max-min)*(R-L-20);H=top+ev.length*rh+56;
@@ -299,10 +300,41 @@ function build(){
    let sh=e.b?`<rect x="${x1}" y="${cy-10}" width="${Math.max(x2-x1,4)}" height="20" rx="4" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"/>`;
    return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(e.l.slice(0,30))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}" opacity=".65">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
   if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+ }else if(ST.view==="lanes"){
+  const LX=30,LB=46,L=LX+LB,R=W-30,top=head+26,x=d=>L+16+(d-min)/(max-min)*(R-L-32);
+  const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;while(t.length>1&&tw(t+"…",wt,sz,fam)>w)t=t.slice(0,-1).trimEnd();return t+"…"};
+  const wrap=(t,w,sz)=>{const ln=[];t.split(/\s+/).forEach(q=>{const j=ln.length?ln[ln.length-1]+" "+q:q;if(ln.length&&tw(j,700,sz,FR)<=w)ln[ln.length-1]=j;else ln.push(q)});return ln};
+  const on=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(q=>q<=.03928?q/12.92:((q+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];return l>.18?"#1B2A4A":"#FFFFFF"};
+  // One lane per workstream, in the order they first appear in the event list; events without one go last.
+  // An event in several workstreams is drawn in each of their lanes. The filter leaves only its own lane.
+  const lanes=(WF===null?[...wsList(),""]:[WF]).map(w=>({n:w||"No workstream",ev:ev.filter(e=>w?e.w.includes(w):!e.w.length)}));
+  // Overlapping events stack in rows inside their lane. BH is the height of a block.
+  const pack=BH=>{let y=top;const out=lanes.filter(l=>l.ev.length).map(l=>{
+   const sub=[],items=l.ev.map(e=>{
+    const x1=x(e.a),x2=e.b?Math.max(x(e.b),x1+4):x1,s0=e.b?x1-(e.cl?15:0):x1-11,s1=e.b?x2+(e.cr?15:0):x1+11,dt=e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa);
+    // The name and dates go inside a block that has room for them, otherwise beside the shape, on whichever side fits.
+    const bw=x2-x1-12,ln=wrap(e.l,bw,13),d1=e.ob?[fs(e.oa)+" – "+fs(e.ob)]:[],dl=d1.length&&tw(d1[0],400,11,F2R)>bw?[fs(e.oa)+" –",fs(e.ob)]:d1;
+    const inside=!!e.b&&ln.every(q=>tw(q,700,13,FR)<=bw)&&dl.every(q=>tw(q,400,11,F2R)<=bw)&&ln.length*15+dl.length*13<=BH-6;
+    const w=Math.max(tw(e.l,700,13,FR),tw(dt,400,11,F2R))+4,roomR=R-6-(s1+7),roomL=s0-7-(L+6),end=!inside&&w>roomR&&roomL>roomR,room=end?roomL:roomR,tx=end?s0-7:s1+7;
+    const p={e,x1,x2,dt,dl,ln,inside,end,tx,l:cut(e.l,room,700,13,FR),x0:!inside&&end?tx-Math.min(w,room):s0,xe:inside||end?s1:tx+Math.min(w,room)};
+    let k=0;while(sub[k]&&sub[k].some(q=>p.x0<q.xe+4&&p.xe>q.x0-4))k++;(sub[k]=sub[k]||[]).push(p);p.k=k;return p});
+   const rh=BH+10,h0=Math.max(sub.length*rh+14,Math.min(140,Math.ceil(Math.max(...l.n.split(/\s+/).map(q=>tw(q,700,14,FR))))+20)),h=wrap(l.n,h0-16,14).length>2?Math.max(h0,140):h0,nm=wrap(l.n,h-16,14),o={items,h,y,rh,n:sub.length,off:(h-sub.length*rh)/2,nm:(nm.length>2?[nm[0],nm.slice(1).join(" ")]:nm).map(q=>cut(q,h-16,700,14,FR))};y+=h;return o});return out};
+  let BH=64,used=pack(BH);if(used.reduce((t,l)=>t+l.n,0)>6)used=pack(BH=40);
+  const last=used[used.length-1],bot=last.y+last.h,ax=bot+12,edge=`stroke="${c.tx}" stroke-opacity=".55"`;H=ax+62;
+  body+=ticks(min,max).map(t=>{const tx=x(t[0]);return `<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="${c.tx}" opacity=".1"/><line x1="${tx}" x2="${tx}" y1="${ax}" y2="${ax+16}" stroke="${c.pri}" stroke-width="2"/><text x="${tx}" y="${ax+34}" text-anchor="middle" font-family="${F2}" font-size="12" font-weight="600" fill="${c.tx}">${esc(t[1])}</text>`}).join("");
+  body+=`<path d="M${LX} ${ax}H${R-8}" stroke="${c.pri}" stroke-width="2"/><path d="M${R-10} ${ax-6}L${R+2} ${ax}L${R-10} ${ax+6}Z" fill="${c.pri}"/>`;
+  body+=used.map(l=>`<rect x="${LX}" y="${l.y}" width="${R-LX}" height="${l.h}" fill="none" ${edge}/><g transform="translate(${LX+LB/2} ${l.y+l.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="${c.pri}">${l.nm.map((q,i)=>`<text x="0" y="${5+(i-(l.nm.length-1)/2)*17}">${esc(q)}</text>`).join("")}</g>`).join("")+`<line x1="${L}" x2="${L}" y1="${top}" y2="${bot}" ${edge}/>`;
+  let txt="";
+  body+=used.map(l=>l.items.map(p=>{const {e,x1,x2}=p,cy=l.y+l.off+p.k*l.rh+l.rh/2,st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
+   if(p.inside){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2;let ty=cy-(p.ln.length*15+p.dl.length*13)/2-2;
+    txt+=`<g text-anchor="middle" fill="${f}">`+p.ln.map(q=>`<text x="${mx}" y="${ty+=15}" font-size="13" font-weight="700">${esc(q)}</text>`).join("")+p.dl.map(q=>`<text x="${mx}" y="${ty+=13}" font-family="${F2}" font-size="11">${esc(q)}</text>`).join("")+`</g>`}
+   else txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+13}" font-family="${F2}" font-size="11" fill="${c.tx}" opacity=".75">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`);
+   return (e.b?`<rect x="${x1}" y="${cy-BH/2}" width="${x2-x1}" height="${BH}" rx="${Math.min(10,(x2-x1)/2)}" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`)+ARR(e,x1,x2,cy,12)}).join("")).join("");
+  if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-6}" y2="${ax}" stroke="${c.pri}" stroke-width="3"/><text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
+  body+=txt;
  }else{
   const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
   const slots=[];for(let l=1;l<=MAXL;l++)slots.push(["a",l],["b",l]);
-  const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
   const wrap=t=>{if(!SP||tw(t,700,14,FR)<=200)return [t];const ws=t.split(/\s+/);let l1="",i=0;while(i<ws.length&&(!l1||tw(l1+" "+ws[i],700,14,FR)<=200)){l1=l1?l1+" "+ws[i]:ws[i];i++}let l2=ws.slice(i).join(" ");if(tw(l2,700,14,FR)>230){while(l2.length>1&&tw(l2+"…",700,14,FR)>230)l2=l2.slice(0,-1).trimEnd();l2+="…"}return l2?[l1,l2]:[l1]};
   const info=ev.map(e=>{const t2=fd(e.oa)+(e.ob?" – "+fd(e.ob):""),ln=wrap(e.l);return {e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,14,FR)),tw(t2,400,12,F2R))+14,px:x(e.a)}});
   const fe=info.filter(o=>o.px+6+o.w>W-8),rest=info.filter(o=>o.px+6+o.w<=W-8);
@@ -431,7 +463,7 @@ function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$
  const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
  const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
- if(["line","gantt"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
+ if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
  rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
 $("sv").onclick=()=>save_("timeline-project.json",new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
 $("op").onclick=()=>$("fi").click();
@@ -445,7 +477,7 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
  img.onerror=()=>note("Could not create PNG.");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)};
 
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw()});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw();note(ST.view==="lanes"&&!wsList().length?"Give your events workstreams in the Events list to split the timeline into lanes.":"")});
 sync();rows();draw();
 </script><script>
 {
