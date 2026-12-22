@@ -212,7 +212,8 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 
 <div><label>Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
 <div><label>Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
-<div><label>Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
+<div id="spreadf"><label>Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
+<div id="fzf" hidden><label for="fz">Text size</label><select id="fz"><option value="11">Small</option><option value="13">Standard</option><option value="15">Large</option><option value="17">Extra large</option></select></div>
 </div>
 <div class="g2"><div><label>Title</label><input id="title"></div><div><label>Subtitle</label><input id="sub"></div></div>
 <div class="g2" id="rng"><div><label>Timeline starts</label><span class="dt"><input data-r="rs" placeholder="auto" aria-label="Timeline starts"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div><div><label>Timeline ends</label><span class="dt"><input data-r="re" placeholder="auto" aria-label="Timeline ends"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div></div>
@@ -276,7 +277,7 @@ function openFonts(btn){const was=FPB===btn;closeFonts();if(was)return;const k=b
 document.addEventListener("mousedown",e=>{if(FP&&!FP.contains(e.target)&&!e.target.closest(".fbtn"))closeFonts()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFFFF","#F6F2EA"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
-const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",ws:"1",
+const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",fz:"13",ws:"1",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
  rows:[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-03-06","Done",["Operations","Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Pilot launch","2026-06-15","","Planned",["Operations","Integrations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations"]],["Project close","2026-12-11","","Expected",["Operations"]]]};
 // The example's dates above are written for April 2026. EXAMPLE_NOW moves them to the current month, in whole weeks so weekdays and durations stay the same.
@@ -371,28 +372,32 @@ function build(){
   // One lane per workstream, in the order they first appear in the event list; events without one go last.
   // An event in several workstreams is drawn in each of their lanes. The filter leaves only its own lane.
   const lanes=(WF===null?[...wsList(),""]:[WF]).map(w=>({n:w||"No workstream",ev:ev.filter(e=>w?e.w.includes(w):!e.w.length)}));
-  // Overlapping events stack in rows inside their lane. BH is the height of a block.
+  // Text size inside the lanes. Dates are a little smaller than names.
+  const FZ=+ST.fz||13,dz=z=>Math.max(9,z-2);
+  // Lays an event's name and dates out for a block this wide, going up to 2px smaller before giving up (null).
+  const fit=(e,bw)=>{for(let z=FZ;z>=Math.max(10,FZ-2);z--){const d=dz(z),ln=wrap(e.l,bw,z),one=fs(e.oa)+" – "+fs(e.ob),dl=tw(one,400,d,F2R)>bw?[fs(e.oa)+" –",fs(e.ob)]:[one];
+   if(ln.length<=4&&ln.every(q=>tw(q,700,z,FR)<=bw)&&dl.every(q=>tw(q,400,d,F2R)<=bw))return{z,d,ln,dl,th:ln.length*(z+2)+dl.length*(d+2)}}return null};
+  // Overlapping events stack in rows inside their lane. BH is the smallest height of a block; a row grows when its text needs more lines.
   const pack=BH=>{let y=top;const out=lanes.filter(l=>l.ev.length).map(l=>{
    const sub=[],items=l.ev.map(e=>{
     const x1=x(e.a),x2=e.b?Math.max(x(e.b),x1+4):x1,s0=e.b?x1-(e.cl?15:0):x1-11,s1=e.b?x2+(e.cr?15:0):x1+11,dt=e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa);
     // The name and dates go inside a block that has room for them, otherwise beside the shape, on whichever side fits.
-    const bw=x2-x1-12,ln=wrap(e.l,bw,13),d1=e.ob?[fs(e.oa)+" – "+fs(e.ob)]:[],dl=d1.length&&tw(d1[0],400,11,F2R)>bw?[fs(e.oa)+" –",fs(e.ob)]:d1;
-    const inside=!!e.b&&ln.every(q=>tw(q,700,13,FR)<=bw)&&dl.every(q=>tw(q,400,11,F2R)<=bw)&&ln.length*15+dl.length*13<=BH-6;
-    const w=Math.max(tw(e.l,700,13,FR),tw(dt,400,11,F2R))+4,roomR=R-6-(s1+7),roomL=s0-7-(L+6),end=!inside&&w>roomR&&roomL>roomR,room=end?roomL:roomR,tx=end?s0-7:s1+7;
-    const p={e,x1,x2,dt,dl,ln,inside,end,tx,l:cut(e.l,room,700,13,FR),x0:!inside&&end?tx-Math.min(w,room):s0,xe:inside||end?s1:tx+Math.min(w,room)};
+    const t=e.b?fit(e,x2-x1-8):null,inside=!!t;
+    const w=Math.max(tw(e.l,700,FZ,FR),tw(dt,400,dz(FZ),F2R))+4,roomR=R-6-(s1+7),roomL=s0-7-(L+6),end=!inside&&w>roomR&&roomL>roomR,room=end?roomL:roomR,tx=end?s0-7:s1+7;
+    const p={e,x1,x2,dt,t,inside,end,tx,l:cut(e.l,room,700,FZ,FR),x0:!inside&&end?tx-Math.min(w,room):s0,xe:inside||end?s1:tx+Math.min(w,room)};
     let k=0;while(sub[k]&&sub[k].some(q=>p.x0<q.xe+4&&p.xe>q.x0-4))k++;(sub[k]=sub[k]||[]).push(p);p.k=k;return p});
-   const rh=BH+10,h0=Math.max(sub.length*rh+14,Math.min(140,Math.ceil(Math.max(...l.n.split(/\s+/).map(q=>tw(q,700,14,FR))))+20)),h=wrap(l.n,h0-16,14).length>2?Math.max(h0,140):h0,nm=wrap(l.n,h-16,14),o={items,h,y,rh,n:sub.length,off:(h-sub.length*rh)/2,nm:(nm.length>2?[nm[0],nm.slice(1).join(" ")]:nm).map(q=>cut(q,h-16,700,14,FR))};y+=h;return o});return out};
-  let BH=64,used=pack(BH);if(used.reduce((t,l)=>t+l.n,0)>6)used=pack(BH=40);
+   const hs=sub.map(q=>Math.max(BH,...q.map(p=>p.t?p.t.th+10:0))),sum=hs.reduce((a,q)=>a+q+10,0),h0=Math.max(sum+14,Math.min(140,Math.ceil(Math.max(...l.n.split(/\s+/).map(q=>tw(q,700,14,FR))))+20)),h=wrap(l.n,h0-16,14).length>2?Math.max(h0,140):h0,nm=wrap(l.n,h-16,14),o={items,h,y,n:sub.length,nm:(nm.length>2?[nm[0],nm.slice(1).join(" ")]:nm).map(q=>cut(q,h-16,700,14,FR))};let yy=y+(h-sum)/2;hs.forEach((q,k)=>{sub[k].forEach(p=>{p.h=q;p.cy=yy+5+q/2});yy+=q+10});y+=h;return o});return out};
+  let used=pack(64);if(used.reduce((t,l)=>t+l.n,0)>6)used=pack(40);
   const last=used[used.length-1],bot=last.y+last.h,ax=bot+12,edge=`stroke="${c.tx}" stroke-opacity=".55"`;H=ax+62;
   body+=ticks(min,max).map(t=>{const tx=x(t[0]);return `<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="${c.tx}" opacity=".1"/><line x1="${tx}" x2="${tx}" y1="${ax}" y2="${ax+16}" stroke="${c.pri}" stroke-width="2"/><text x="${tx}" y="${ax+34}" text-anchor="middle" font-family="${F2}" font-size="12" font-weight="600" fill="${c.tx}">${esc(t[1])}</text>`}).join("");
   body+=`<path d="M${LX} ${ax}H${R-8}" stroke="${c.pri}" stroke-width="2"/><path d="M${R-10} ${ax-6}L${R+2} ${ax}L${R-10} ${ax+6}Z" fill="${c.pri}"/>`;
   body+=used.map(l=>`<rect x="${LX}" y="${l.y}" width="${R-LX}" height="${l.h}" fill="none" ${edge}/><g transform="translate(${LX+LB/2} ${l.y+l.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="${c.pri}">${l.nm.map((q,i)=>`<text x="0" y="${5+(i-(l.nm.length-1)/2)*17}">${esc(q)}</text>`).join("")}</g>`).join("")+`<line x1="${L}" x2="${L}" y1="${top}" y2="${bot}" ${edge}/>`;
   let txt="";const boxes=[];
-  body+=used.map(l=>l.items.map(p=>{const {e,x1,x2}=p,cy=l.y+l.off+p.k*l.rh+l.rh/2,st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
-   if(p.inside){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2;let ty=cy-(p.ln.length*15+p.dl.length*13)/2-2;const hw=Math.max(...p.ln.map(q=>tw(q,700,13,FR)),...p.dl.map(q=>tw(q,400,11,F2R)))/2;boxes.push([mx-hw,mx+hw,ty,ty+p.ln.length*15+p.dl.length*13+6]);
-    txt+=`<g text-anchor="middle" fill="${f}">`+p.ln.map(q=>`<text x="${mx}" y="${ty+=15}" font-size="13" font-weight="700">${esc(q)}</text>`).join("")+p.dl.map(q=>`<text x="${mx}" y="${ty+=13}" font-family="${F2}" font-size="11">${esc(q)}</text>`).join("")+`</g>`}
-   else{const w=Math.max(tw(p.l,700,13,FR),tw(p.dt,400,11,F2R));boxes.push([p.end?p.tx-w:p.tx,p.end?p.tx:p.tx+w,cy-16,cy+19]);txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="13" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+13}" font-family="${F2}" font-size="11" fill="${c.tx}">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`)}
-   return (e.b?`<rect x="${x1}" y="${cy-BH/2}" width="${x2-x1}" height="${BH}" rx="${Math.min(10,(x2-x1)/2)}" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`)+ARR(e,x1,x2,cy,12)}).join("")).join("");
+  body+=used.map(l=>l.items.map(p=>{const {e,x1,x2,cy,t}=p,st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"`,an=p.end?"end":"start";
+   if(t){const f=D(e.s)?c.tx:on(col(e.s)),mx=(x1+x2)/2,hw=Math.max(...t.ln.map(q=>tw(q,700,t.z,FR)),...t.dl.map(q=>tw(q,400,t.d,F2R)))/2;let ty=cy-t.th/2-2;boxes.push([mx-hw,mx+hw,ty,ty+t.th+6]);
+    txt+=`<g text-anchor="middle" fill="${f}">`+t.ln.map(q=>`<text x="${mx}" y="${ty+=t.z+2}" font-size="${t.z}" font-weight="700">${esc(q)}</text>`).join("")+t.dl.map(q=>`<text x="${mx}" y="${ty+=t.d+2}" font-family="${F2}" font-size="${t.d}">${esc(q)}</text>`).join("")+`</g>`}
+   else{const d=dz(FZ),w=Math.max(tw(p.l,700,FZ,FR),tw(p.dt,400,d,F2R));boxes.push([p.end?p.tx-w:p.tx,p.end?p.tx:p.tx+w,cy-FZ-3,cy+d+8]);txt+=halo(`<text x="${p.tx}" y="${cy-2}" font-size="${FZ}" font-weight="700" fill="${c.tx}">${esc(p.l)}</text><text x="${p.tx}" y="${cy+d+2}" font-family="${F2}" font-size="${d}" fill="${c.tx}">${esc(p.dt)}</text>`,4,`text-anchor="${an}"`)}
+   return (e.b?`<rect x="${x1}" y="${cy-p.h/2}" width="${x2-x1}" height="${p.h}" rx="${Math.min(10,(x2-x1)/2)}" ${st} ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" ${st}/>`)+ARR(e,x1,x2,cy,12)}).join("")).join("");
   if(ST.today==="1"&&now>min&&now<max)body+=todayLine(x(now),top-6,ax,boxes,`stroke="${c.pri}" stroke-width="3"`)+`<text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
   body+=txt;
  }else{
@@ -440,7 +445,7 @@ function wsUI(){const on=ST.ws!=="0",l=on?wsList():[],el=$("wf");if(!on&&ST.view
  const b=(w,t)=>`<button type="button" data-w="${w===null?"all":"="+esc(w)}" aria-pressed="${WF===w}">${esc(t)} <i>${ST.rows.filter(r=>wsHit(r,w)).length}</i></button>`;
  el.innerHTML=l.length?b(null,"All workstreams")+l.map(w=>b(w,w)).join("")+(ST.rows.some(r=>wsHit(r,""))?b("","No workstream"):"")+(WF===null?"":"<small>Image and HTML downloads show this view only.</small>"):""}
 $("wf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.w;WF=v==="all"?null:v.slice(1);draw();const f=$("wf").querySelector('[aria-pressed="true"]');if(f)f.focus()});
-function draw(){wsUI();$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+function draw(){wsUI();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){const bad=v&&!pd(v);return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"${bad?' class="bad"':""}><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
 function rows(){const el=$("rows"),on=ST.ws!=="0";el.innerHTML="";el.classList.toggle("one",!on);$("rowh").classList.toggle("one",!on);$("clear").disabled=!ST.rows.length;
@@ -490,11 +495,11 @@ $("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.data
 $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const n=ST.cats[+i].n;ST.cats.splice(+i,1);ST.rows.forEach(r=>{if(r[3]===n)r[3]=""});catUI();rows();draw()});
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
-function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
+function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
  const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k]}
 $("preset").innerHTML="<option value=''>Choose…</option>"+Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join("");
 $("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw()};
-[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
+[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
 Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw()}));
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
 $("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
@@ -542,7 +547,7 @@ function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$
  const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
  const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
- if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
+ if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;if(["11","13","15","17"].includes(o.fz))ST.fz=o.fz;
  rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
 // A page dialog, because confirm() is blocked in some embedded views.
 function ask(h,t,yes){const d=$("rep");$("rep_h").textContent=h;$("rep_t").textContent=t;$("rep_y").textContent=yes;
