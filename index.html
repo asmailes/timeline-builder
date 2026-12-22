@@ -241,6 +241,8 @@ try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Objec
 // Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy that still matches it (fonts aside) counts as untouched; anything else is the visitor's own. Rows are changed in place.
 {let saved=null;try{saved=JSON.parse(localStorage.getItem("tl-v2")||"null")}catch(e){}
  const was=JSON.parse(EXAMPLE_RAW),now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
+ // Columns added to the example after a copy was saved don't count as a difference.
+ if(saved&&Array.isArray(saved.rows))for(const o of[was,now])o.rows=o.rows.map((r,i)=>Array.isArray(saved.rows[i])?r.slice(0,saved.rows[i].length):r);
  if(!saved||!saved.rows||!Object.keys(saved).some(own)){ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
