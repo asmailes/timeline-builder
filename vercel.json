@@ -1,10 +1,63 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "timeline-builder-five.vercel.app" }],
-      "destination": "https://timeline.axlepm.com/:path*",
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "timeline.axlepm.com"
+        }
+      ],
+      "destination": "https://axlepm.com/timeline",
       "permanent": true
+    },
+    {
+      "source": "/:path((?!timeline(?:/|$)|brand-store\\.html$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "timeline.axlepm.com"
+        }
+      ],
+      "destination": "https://axlepm.com/timeline",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "timeline-builder-five.vercel.app"
+        }
+      ],
+      "destination": "https://axlepm.com/timeline",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!timeline(?:/|$)|brand-store\\.html$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "timeline-builder-five.vercel.app"
+        }
+      ],
+      "destination": "https://axlepm.com/timeline",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/timeline/move.html",
+      "destination": "/move.html"
+    },
+    {
+      "source": "/timeline",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/timeline/",
+      "destination": "/index.html"
     }
   ]
 }
