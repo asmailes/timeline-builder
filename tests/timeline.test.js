@@ -207,3 +207,78 @@ test("long titles and names stay inside the image, and every setting has a label
   assert.match(await p.locator("#stage text", { hasText: "Regulatory" }).textContent(), /…$/);
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("aside :is(input,select,textarea)")].filter(e => !e.hidden && !e.labels.length && !e.getAttribute("aria-label")).map(e => e.id)), []);
 });
+
+const lanes = p => p.locator('[data-view="lanes"]').click();
+const label = (p, w) => p.locator(`#stage [data-lane="${w}"]`);
+const labelColor = (p, w) => label(p, w).locator("rect").getAttribute("fill");
+
+test("swimlanes: events take the lane's color and other views keep status colors", async () => {
+  const p = await open();
+  for (const v of ["line", "gantt"]) {
+    await p.locator(`[data-view="${v}"]`).click();
+    const svg = await p.evaluate(() => build());
+    assert.ok(svg.includes("#F2B04A") && svg.includes("#96590A") && !svg.includes("#2F6690"), v);
+    assert.equal(await p.locator("#cats input[type=color]").first().isVisible(), true);
+  }
+  await lanes(p);
+  const svg = await p.evaluate(() => build());
+  assert.ok(!svg.includes("#F2B04A") && !svg.includes("#96590A"));
+  assert.deepEqual([await labelColor(p, "Operations"), await labelColor(p, "Design")], ["#2F6690", "#2A7F74"]);
+  assert.equal(await p.locator("#cats input[type=color]").first().isVisible(), false);
+  assert.deepEqual(await p.locator("#cats .cfill").evaluateAll(l => l.map(e => e.getAttribute("aria-label").split(" ")[0])), ["Solid", "Light", "Dashed"]);
+  assert.ok(!/tabindex|role=/.test(svg), "downloads have no controls in them");
+  assert.deepEqual(p.errors, []);
+});
+
+test("swimlanes: a picked lane color is saved, reopened and kept in keys", async () => {
+  const p = await open();
+  await lanes(p);
+  await label(p, "Design").click();
+  await p.locator(".lpop [aria-label=Green]").click();
+  assert.equal(await labelColor(p, "Design"), "#5F7A2B");
+  assert.equal(await labelColor(p, "Operations"), "#2F6690");
+  await p.locator(".lpop input").fill("#ffee00");
+  assert.equal(await labelColor(p, "Design"), "#ffee00");
+  assert.equal(await label(p, "Design").locator("g").getAttribute("fill"), "#1B2A4A", "dark text on a light color");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.locator(".lpop").count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.lane), "Design");
+  await p.keyboard.press("ArrowRight"); await label(p, "Legal").focus(); await p.keyboard.press("Enter");
+  await p.locator(".lpop", { hasText: "Legal" }).getByText("No color").click();
+  await p.mouse.click(1400, 950);
+  assert.equal(await p.locator(".lpop").count(), 0);
+  await p.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await labelColor(p, "Design"), "#ffee00");
+  assert.equal(await labelColor(p, "Legal"), "#FFFFFF");
+  const key = await p.evaluate(() => { const o = JSON.parse(JSON.stringify(ST)); load({ rows: o.rows }); const cleared = laneColor("Design"); load(o); return [cleared, laneColor("Design")]; });
+  assert.deepEqual(key, ["#2A7F74", "#ffee00"], "another timeline doesn't inherit colors");
+  await p.evaluate(() => load({ rows: ST.rows, view: "lanes", wc: { design: '"><b>', legal: 5, constructor: "#123456" } }));
+  assert.equal(await labelColor(p, "Design"), "#2A7F74");
+  assert.deepEqual(p.errors, []);
+});
+
+test("swimlanes: every status gets its own fill, up to five", async () => {
+  const p = await open();
+  await lanes(p);
+  assert.deepEqual(await p.evaluate(() => { ST.cats = ["Done", "Planned", "At risk", "On hold", "Expected"].map((n, i) => ({ n, c: "#888888", d: i === 4 ? 1 : 0 })); ST.rows[4][3] = "At risk"; catUI(); draw(); return ST.cats.map((k, i) => fillOf(i)); }), ["solid", "light", "striped", "outline", "dashed"]);
+  assert.ok(!(await p.locator("#stage").innerHTML()).includes("NaN"));
+  assert.deepEqual(p.errors, []);
+});
+
+test("swimlanes: lanes keep their colors when events change", async () => {
+  const p = await open();
+  await lanes(p);
+  assert.equal(await labelColor(p, "Legal"), "#7B4B94");
+  await p.evaluate(() => { ST.rows[2][4] = []; ST.rows.reverse(); ST.rows[0][4] = ["Finance"]; rows(); draw(); });
+  assert.deepEqual([await labelColor(p, "Legal"), await labelColor(p, "Operations"), await labelColor(p, "Finance")], ["#7B4B94", "#2F6690", "#5F7A2B"]);
+  await p.evaluate(() => { ST.rows = Array.from({ length: 10 }, (_, i) => ["E" + i, "2026-05-0" + (i % 9 + 1), "", "", ["WS" + i]]); ST.rows[9][4] = ["__proto__"]; draw(); });
+  assert.match(await labelColor(p, "__proto__"), /^#[0-9A-F]{6}$/);
+  assert.equal(await p.evaluate(() => new Set(wsList().slice(0, 8).map(laneColor)).size), 8);
+  assert.deepEqual(p.errors, []);
+});
+
+test("the calendar has its Today and Clear buttons", async () => {
+  const p = await open();
+  await p.locator("#rng .cal").first().click();
+  for (const n of ["Today", "Clear"]) assert.equal(await p.locator(".cal-pop").getByText(n, { exact: true }).isVisible(), true);
+});
