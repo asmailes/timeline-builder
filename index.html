@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-axle="timeline"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Timeline Builder | AxlePM</title>
+<title>Roadmap | AxlePM</title>
 <meta name="claude:search" content="A timeline maker for project managers. Enter or paste events and dates from a spreadsheet, choose a milestone line or Gantt layout, set brand fonts, colors and key categories, then export a PNG, SVG or HTML timeline. Looks like a two-panel editor with a settings sidebar beside a live preview on a dotted canvas.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%231B2A4A%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2719%27 fill=%27none%27 stroke=%27%23F6F2EA%27 stroke-width=%277%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%279%27 fill=%27%23F2B04A%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -224,8 +224,8 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <header class="axh">
  <a class="axb" href="https://axlepm.com" aria-label="AxlePM home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1B2A4A"/><g stroke="#F6F2EA" stroke-linecap="round"><line x1="13" y1="32" x2="51" y2="32" stroke-width="3.5"/><line x1="22.5" y1="15.5" x2="41.5" y2="48.5" stroke-width="3.5"/><line x1="22.5" y1="48.5" x2="41.5" y2="15.5" stroke-width="3.5"/><circle cx="32" cy="32" r="19" fill="none" stroke-width="6"/></g><circle cx="32" cy="32" r="8" fill="#F2B04A"/></svg><b>Axle<span>PM</span></b></a>
  <nav class="axrail" aria-label="AxlePM tools"><ol>
-  <li><a href="https://axlepm.com/timeline" aria-current="page"><span class="axnode live" aria-hidden="true"></span><span>Timeline Builder</span></a></li>
-  <li><a href="https://axlepm.com/frameplanner"><span class="axnode live" aria-hidden="true"></span><span>Wall Frame Planner</span></a></li>
+  <li><a href="https://axlepm.com/timeline" aria-current="page"><span class="axnode live" aria-hidden="true"></span><span>Roadmap</span></a></li>
+  <li><a href="https://axlepm.com/plumb"><span class="axnode live" aria-hidden="true"></span><span>Plumb</span></a></li>
   <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
   <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
   <li><span class="axnode" aria-hidden="true"></span><span class="axsr">Coming soon</span></li>
@@ -238,7 +238,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 </header>
 
 <aside>
-<h1>Timeline Builder</h1>
+<h1>Roadmap</h1>
 <p class="s">Build a timeline from a table, then export it.</p>
 <div class="proj"><div class="bar"><button type="button" id="op">Open project</button><button type="button" id="sv">Save project</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
 <p class="s" id="auto" hidden></p>
@@ -288,7 +288,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 </div>
 <label for="lgb">Logo</label><div class="lgr"><img id="lgi" alt="Your logo" hidden><button type="button" id="lgb">Add logo</button><button type="button" id="lgx" hidden>Remove logo</button><input type="file" id="lgf" accept="image/*" aria-label="Logo file" hidden></div>
 <div class="bsv" id="bsv" hidden><span>You have saved branding that this timeline doesn't use.</span><div class="bar"><button type="button" id="bsu">Use saved branding</button><button type="button" id="bsf">Forget it</button></div></div>
-<p class="s" style="margin-top:10px">Your branding is saved in this browser as the starting point for new work, here and in Org Chart Builder. Work you already have keeps its own look.</p>
+<p class="s" style="margin-top:10px">Your branding is saved in this browser as the starting point for new work, here and in Roster. Work you already have keeps its own look.</p>
 </div></details>
 </aside>
 <main>
@@ -451,7 +451,7 @@ function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")
  else{const st=Math.max(1,Math.ceil(days/7/14));let d=new Date(min);d.setDate(d.getDate()+((8-d.getDay())%7));for(;d<=max;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*st))t.push([d,fs(d)])}
  return t}
 
-/* Saved branding: fonts, colors and a logo that new work starts with. The format is shared with Org Chart Builder
+/* Saved branding: fonts, colors and a logo that new work starts with. The format is shared with Roster
    (docs/chart-format.md there). Every tool is on axlepm.com, so they all share this one copy.
    brand-store.html stays for tools still open at an old address. */
 const BKEY="axlepm:brand:v1";
