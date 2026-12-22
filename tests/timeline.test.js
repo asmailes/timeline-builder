@@ -405,3 +405,21 @@ test("the calendar has its Today and Clear buttons", async () => {
   await p.locator("#rng .cal").first().click();
   for (const n of ["Today", "Clear"]) assert.equal(await p.locator(".cal-pop").getByText(n, { exact: true }).isVisible(), true);
 });
+
+test("footer: one line, every link reachable, nothing covering it", async () => {
+  const p = await open();
+  for (const [width, height] of [[1500, 1000], [1024, 768], [768, 1024], [375, 812], [320, 640]]) {
+    await p.setViewportSize({ width, height });
+    // On a computer it's in view without scrolling; below 901px it ends the page.
+    await p.evaluate(top => scrollTo(0, top ? 0 : document.documentElement.scrollHeight), width > 900);
+    const links = await p.evaluate(() => [...document.querySelectorAll(".axfoot a")].map(a => {
+      const r = a.getBoundingClientRect(), y = r.top + r.height / 2;
+      return { name: a.textContent, y, hit: a.contains(document.elementFromPoint(r.left + r.width / 2, y)) };
+    }));
+    assert.equal(links.length, 5);
+    for (const l of links) {
+      assert.ok(l.hit, `${l.name} is covered or off screen at ${width}px`);
+      assert.ok(Math.abs(l.y - links[0].y) < 4, `${l.name} is on another line at ${width}px`);
+    }
+  }
+});
