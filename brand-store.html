@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Shared branding | AxlePM</title>
+</head>
+<body>
+<p>This page lets the AxlePM tools share your saved fonts, colors and logo inside your browser. Nothing is sent to a server.</p>
+<script>
+// Each tool is on its own subdomain, so browsers keep their storage apart. The tools load this page
+// in a hidden frame and ask it to read or save the one shared copy, kept in this page's localStorage.
+// Only pages on axlepm.com are answered.
+{
+const KEY="axlepm:brand:v1",FROM=/^https:\/\/([a-z0-9-]+\.)?axlepm\.com$/,MAX=300000;
+const at=s=>{const t=Date.parse(s&&s.savedAt);return t>Date.now()+864e5?0:t||0};
+const ok=s=>s&&typeof s==="object"&&s.format==="axlepm-brand"&&s.formatVersion===1&&at(s)>0&&(s.brand===null||typeof s.brand==="object");
+const read=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return ok(s)?s:null}catch(e){return null}};
+addEventListener("message",e=>{
+ if(!FROM.test(e.origin)||!e.source||!e.data||e.data.type!=="axlepm-brand")return;
+ // The newest copy wins, whichever tool it came from.
+ const s=e.data.saved;
+ if(ok(s)&&at(s)>at(read())){const t=JSON.stringify(s);if(t.length<=MAX)try{localStorage.setItem(KEY,t)}catch(x){}}
+ e.source.postMessage({type:"axlepm-brand-saved",saved:read()},e.origin);
+});
+if(parent!==window)parent.postMessage({type:"axlepm-brand-ready"},"*");
+}
+</script>
+</body>
+</html>
