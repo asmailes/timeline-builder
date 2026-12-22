@@ -238,8 +238,10 @@ try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Objec
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
   (ST.cats||[]).forEach(k=>{const v=OLD[String(k.c).toLowerCase()];if(v&&["Done","Planned","Expected"].includes(k.n))k.c=v})}}
-// Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy identical to it (fonts aside) counts as untouched; anything else is the visitor's own.
-{const same=o=>JSON.stringify({...o,font:"",font2:""});if(same(ST)===same(JSON.parse(EXAMPLE_RAW)))Object.assign(ST,EXAMPLE_NOW)}
+// Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy that still matches it (fonts aside) counts as untouched; anything else is the visitor's own. Rows are changed in place.
+{let saved=null;try{saved=JSON.parse(localStorage.getItem("tl-v2")||"null")}catch(e){}
+ const was=JSON.parse(EXAMPLE_RAW),now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
+ if(!saved||!saved.rows||!Object.keys(saved).some(own)){ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
 const save=()=>{if(!READY)return;try{localStorage.setItem("tl-v2",JSON.stringify(ST))}catch(e){}};
