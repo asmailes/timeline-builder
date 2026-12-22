@@ -23,6 +23,10 @@ summary::after{content:"";width:7px;height:7px;border-right:1.6px solid var(--mu
 details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
 summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sb{padding:2px 0 8px}
+.dep{display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:0 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.dep span{overflow-wrap:anywhere}.dep small{grid-column:1/-1;color:var(--bad);font-size:12px}
+:root[data-theme="dark"] .dep small{color:#ff9a90}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .dep small{color:#ff9a90}}
+#deps:empty{display:none}.g2 select{width:100%}
 label{display:block;font-size:12px;color:var(--mu);margin:12px 0 4px;font-weight:500}
 input,select,textarea,button{font:inherit;color:var(--tx);background:var(--fld);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;min-width:0;transition:border-color .12s,background .12s}
 input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd))}
@@ -174,9 +178,13 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <details class="sec" open><summary>Events</summary><div class="sb"><div class="row h"><span>Event</span><span>Start</span><span>End (optional)</span><span>Status</span><span></span></div>
 <div id="rows"></div>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
-<label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status.</label>
+<label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status. To paste dependencies too, include a header row with a "Depends on" column that lists event names, separated by semicolons.</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned"></textarea>
 <div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
+<details class="sec" open><summary>Dependencies</summary><div class="sb"><p class="s">Link an event to one that has to finish first. Each link is drawn as an arrow on the timeline. Dates never move on their own.</p>
+<div id="deps" style="margin-top:8px"></div>
+<div class="g2"><div><label for="dto">Event</label><select id="dto"></select></div><div><label for="dfrom">Waits for</label><select id="dfrom"></select></div></div>
+<div class="bar"><button type="button" id="adddep">Add dependency</button><label class="ck"><input type="checkbox" id="links"> Show arrows on timeline</label></div></div></details>
 <details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
 <p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
 <label>Presets</label><select id="preset"></select>
@@ -226,8 +234,15 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFFFF","#F6F2EA"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
 const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
- rows:[["Kickoff","2026-01-12","","Done"],["Discovery","2026-01-19","2026-03-06","Done"],["Design sign-off","2026-03-20","","Done"],["Build phase","2026-03-23","2026-07-31","Planned"],["Pilot launch","2026-06-15","","Planned"],["Full rollout","2026-09-14","2026-10-30","Expected"],["Project close","2026-12-11","","Expected"]]};
-try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,s)}catch(e){}
+ rows:[["Kickoff","2026-01-12","","Done"],["Discovery","2026-01-19","2026-03-06","Done"],["Design sign-off","2026-03-20","","Done"],["Build phase","2026-03-23","2026-07-31","Planned"],["Pilot launch","2026-06-15","","Planned"],["Full rollout","2026-09-14","2026-10-30","Expected"],["Project close","2026-12-11","","Expected"]],
+ links:"1",deps:[[0,1],[1,2],[2,3],[3,5],[4,5],[5,6]]};
+try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,{deps:[]},s)}catch(e){}
+// Dependencies are [first, next] pairs. In memory each side is the row array itself, so links survive sorting, renaming and deleting rows; saved copies hold row numbers instead.
+const waitsFor=(row,on)=>{const seen=new Set(),go=q=>q===on||!seen.has(q)&&(seen.add(q),ST.deps.some(d=>d[1]===q&&go(d[0])));return go(row)};
+function addDep(from,to){if(!from||!to||waitsFor(from,to)||ST.deps.some(d=>d[0]===from&&d[1]===to))return false;ST.deps.push([from,to]);return true}
+function setDeps(list){ST.deps=[];if(Array.isArray(list))list.forEach(d=>{if(Array.isArray(d))addDep(ST.rows[d[0]],ST.rows[d[1]])})}
+setDeps(ST.deps);
+Object.defineProperty(ST,"toJSON",{value(){return {...this,deps:this.deps.map(d=>d.map(q=>this.rows.indexOf(q))).filter(d=>d[0]>=0&&d[1]>=0)}}});
 // Saved timelines still on the old default colors move to the AxlePM defaults; any color someone picked is kept.
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
@@ -247,13 +262,27 @@ const fs=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const CT=i=>ST.cats[i]||ST.cats[0]||{n:"",c:"#888888",d:0};
 function stat(v,start,end){v=(v||"").trim().toLowerCase();const n=ST.cats.length;if(!n)return 0;if(v){let i=ST.cats.findIndex(k=>k.n.toLowerCase()===v);if(i<0)i=ST.cats.findIndex(k=>{const m=k.n.toLowerCase();return v.length>=3&&m.length>=3&&(m.startsWith(v)||v.startsWith(m))});if(i>=0)return i}return Math.min((end||start)<=new Date()?0:1,n-1)}
 
-function events(){return ST.rows.map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
+function events(){return ST.rows.map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b),r}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
 
 function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")u=days>1000?"year":days>100?"month":"week";const t=[];
  if(u==="year"){const st=Math.max(1,Math.ceil(days/365/12));for(let y=min.getFullYear()+(min.getMonth()||min.getDate()>1?1:0);new Date(y,0,1)<=max;y+=st)t.push([new Date(y,0,1),""+y])}
  else if(u==="month"){const n=days/30,st=Math.max(1,Math.ceil(n/14));let d=new Date(min.getFullYear(),min.getMonth()+(min.getDate()>1?1:0),1),i=0;for(;d<=max;d=new Date(d.getFullYear(),d.getMonth()+st,1),i++)t.push([d,d.toLocaleDateString("en-US",d.getMonth()===0||i===0?{month:"short",year:"numeric"}:{month:"short"})])}
  else{const st=Math.max(1,Math.ceil(days/7/14));let d=new Date(min);d.setDate(d.getDate()+((8-d.getDay())%7));for(;d<=max;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*st))t.push([d,fs(d)])}
  return t}
+
+// Dependency arrows. at: Map of row -> {x1,x2,y}, the left and right edge and the middle of the event's shape.
+// Arrowheads are plain paths, not SVG markers, so they survive PowerPoint's Convert to Shape.
+function depArrows(at,color,rowH){
+ if(ST.links==="0")return "";
+ return ST.deps.map(([p,q])=>{const f=at.get(p),t=at.get(q);if(!f||!t)return "";
+  let d,head;
+  if(rowH){const s=t.y>f.y?1:-1,ex=t.x1-2;
+   d=ex-f.x2>=20?`M${f.x2} ${f.y}H${ex-12}V${t.y}H${ex-5}`:`M${f.x2} ${f.y}h9V${t.y-s*rowH/2}H${ex-13}V${t.y}H${ex-5}`;
+   head=`M${ex-7} ${t.y-4.5}L${ex} ${t.y}L${ex-7} ${t.y+4.5}Z`}
+  else{const dir=t.x1>=f.x2?1:-1,near=Math.abs(t.x1-f.x2)<24,sx=f.x2+dir*(near?-7:3),ex=t.x1-dir*(near?3:8),sy=f.y-10,ey=t.y-11,w=Math.abs(ex-sx),h=Math.min(20,8+w*.12),k=Math.min(w*.35,26);
+   d=`M${sx} ${sy}C${sx+dir*k*.5} ${sy-h} ${ex-dir*k} ${ey-h} ${ex-dir*3} ${ey-4}`;
+   head=`M${ex} ${ey}L${ex-dir*8} ${ey-3}L${ex-dir*2} ${ey-8.5}Z`}
+  return `<g data-dep=""><path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/><path d="${head}" fill="${color}"/></g>`}).join("")}
 
 function build(){
  const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),HT=!!(ST.title||ST.sub),WIDE=HT&&W-80-LW<Math.max((ST.title||"").length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
@@ -278,6 +307,7 @@ function build(){
   body+=ev.map((e,i)=>{const y=top+i*rh,x1=x(e.a),x2=e.b?x(e.b):x1,cy=y+rh/2;
    let sh=e.b?`<rect x="${x1}" y="${cy-10}" width="${Math.max(x2-x1,4)}" height="20" rx="4" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"/>`;
    return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(e.l.slice(0,30))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}" opacity=".65">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
+  body+=depArrows(new Map(ev.map((e,i)=>[e.r,{x1:x(e.a)-(e.cl?15:e.b?0:11),x2:e.b?Math.max(x(e.b),x(e.a)+4)+(e.cr?15:0):x(e.a)+11,y:top+i*rh+rh/2}])),c.pri,rh);
   if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
  }else{
   const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
@@ -311,19 +341,45 @@ function build(){
    if(e.b)body+=`<rect x="${p.px}" y="${ay-5}" width="${Math.max(x(e.b)-p.px,3)}" height="10" rx="5" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="2"/>`;
    if(e.cr||e.cl)body+=ARR(e,p.px,x(e.b||e.a),ay,9);
    lay.push(`<line x1="${p.px}" x2="${p.px}" y1="${up?ay-12:ay+12}" y2="${ty}" stroke="${col(e.s)}" stroke-width="2"/><circle cx="${p.px}" cy="${ay}" r="8" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="3"/>${D(e.s)?`<circle cx="${p.px}" cy="${ay}" r="8" fill="none" stroke="${col(e.s)}" stroke-width="2" stroke-dasharray="3 2"/>`:""}${halo(`<text x="${tx}" y="${ly}" font-size="14" font-weight="700" fill="${c.tx}">${p.ln.map((q,qi)=>`<tspan x="${tx}" dy="${qi?14:0}">${esc(q)}</tspan>`).join("")}</text><text x="${tx}" y="${dy}" font-family="${F2}" font-size="12" fill="${c.tx}" opacity=".75" font-weight="400">${esc(p.t2)}</text>`,5,`text-anchor="${an}"`)}`)});
-  body+=lay.join("")+tickSvg;
+  body+=depArrows(new Map(ev.map(e=>[e.r,{x1:x(e.a),x2:x(e.b||e.a),y:ay}])),c.pri)+lay.join("")+tickSvg;
  }
  body+=legend(WIDE?94:HT?40:28);
  return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+`</svg>`}
 
-function draw(){$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+const rowEnd=r=>{const a=pd(r[1]),b=pd(r[2]);return b&&a&&b>a?b:a};
+let DTO=null,DFROM=null;
+function depUI(){
+ ST.deps=ST.deps.filter(d=>ST.rows.includes(d[0])&&ST.rows.includes(d[1]));
+ const nm=q=>q[0].trim()||"Untitled event",dup=q=>ST.rows.filter(z=>nm(z)===nm(q)).length>1,lab=q=>esc(nm(q)+(dup(q)&&q[1]?" ("+q[1]+")":""));
+ $("deps").innerHTML=ST.deps.map(([p,q],i)=>{const e=rowEnd(p),s=pd(q[1]);return `<div class="dep"><span><b>${lab(q)}</b> waits for <b>${lab(p)}</b></span><button type="button" class="x" data-dd="${i}" aria-label="Remove dependency: ${lab(q)} waits for ${lab(p)}">✕</button>${e&&s&&s<e?`<small>Starts ${fd(s)}, before ${lab(p)} finishes on ${fd(e)}.</small>`:""}</div>`}).join("");
+ if(!ST.rows.includes(DTO))DTO=null;if(!ST.rows.includes(DFROM))DFROM=null;
+ const opts=(cur,off)=>`<option value="">Choose…</option>`+ST.rows.map((q,i)=>`<option value="${i}"${q===cur?" selected":""}${off(q)?" disabled":""}>${lab(q)}</option>`).join("");
+ const no=q=>!!DTO&&(waitsFor(q,DTO)||ST.deps.some(d=>d[0]===q&&d[1]===DTO));
+ if(DFROM&&no(DFROM))DFROM=null;
+ $("dto").innerHTML=opts(DTO,()=>false);$("dfrom").innerHTML=opts(DFROM,no);
+ $("adddep").disabled=!(DTO&&DFROM);$("links").checked=ST.links!=="0"}
+$("dto").onchange=e=>{DTO=ST.rows[e.target.value]||null;depUI()};
+$("dfrom").onchange=e=>{DFROM=ST.rows[e.target.value]||null;depUI()};
+$("adddep").onclick=()=>{if(addDep(DFROM,DTO)){DTO=DFROM=null;draw();$("dto").focus()}};
+$("deps").addEventListener("click",e=>{const i=e.target.dataset.dd;if(i==null)return;ST.deps.splice(+i,1);draw()});
+$("links").onchange=e=>{ST.links=e.target.checked?"1":"0";draw()};
+
+function draw(){depUI();$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){const bad=v&&!pd(v);return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"${bad?' class="bad"':""}><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
 function rows(){const el=$("rows");el.innerHTML="";
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
   d.innerHTML=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">${dt(i,1,r[1],"yyyy-mm-dd","Start")}${dt(i,2,r[2],"optional","End")}<select data-i="${i}" data-j="3">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;el.appendChild(d)})}
 
-function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];return t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim())).map(cells=>{
+const DEPCOL=/^(depends on|dependency|dependencies|predecessors?|waits for)$/i;
+// Tables with a "Depends on" header: take that column out, read the rest as usual, then link by event name (or row number).
+function parseText(t){const L=t.split(/\r?\n/).filter(l=>l.trim()),hd=(L[0]||"").split("\t"),k=hd.findIndex(x=>DEPCOL.test(x.trim()));
+ if(k<0)return parseRows(t);
+ const src=L.slice(1).map(l=>{const c=l.split("\t"),d=(c.splice(k,1)[0]||"").trim();return{d,r:parseRows(c.join("\t"))[0]}}),got=src.map(x=>x.r).filter(Boolean);
+ const find=n=>{n=n.trim().toLowerCase();const by=q=>q&&q[0].trim().toLowerCase()===n;return n&&(got.find(by)||ST.rows.find(by)||(/^\d+$/.test(n)&&src[n-1]&&src[n-1].r))||null};
+ src.forEach(({d,r})=>{if(!r||!d)return;const one=find(d);(one?[one]:d.split(/[;,]/).map(find)).forEach(f=>addDep(f,r))});
+ return got}
+function parseRows(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];return t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim())).map(cells=>{
  const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(!x||/^(auto|n\/a|none|-|—)$/i.test(x))return;const k=ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
  if(!status&&txt[1]&&txt[1].length<30){status=txt[1];if(!ST.cats.some(k=>k.n.toLowerCase()===status.toLowerCase()))ST.cats.push({n:status,c:palette[ST.cats.length%palette.length],d:0})}
  return[txt[0]||"",dates[0]||"",dates[1]||"",status]}).filter(r=>r[0]&&r[1])}
@@ -381,7 +437,7 @@ function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$
  const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
  if(["line","gantt"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
- rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});ST.rows=rr;if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
+ rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});ST.rows=rr;setDeps(o.deps);ST.links=o.links==="0"?"0":"1";if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
 $("sv").onclick=()=>save_("timeline-project.json",new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
 $("op").onclick=()=>$("fi").click();
 $("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{load(JSON.parse(r.result));note("Opened "+f.name)}catch(x){note("That file isn't a timeline project.")}};r.readAsText(f);e.target.value=""};
