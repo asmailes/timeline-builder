@@ -237,14 +237,14 @@ test("swimlanes: a picked lane color is saved, reopened and kept in keys", async
   await p.locator(".lpop [aria-label=Green]").click();
   assert.equal(await labelColor(p, "Design"), "#5F7A2B");
   assert.equal(await labelColor(p, "Operations"), "#2F6690");
-  await p.locator(".lpop input").fill("#ffee00");
+  await p.locator(".lpop input[type=color]").fill("#ffee00");
   assert.equal(await labelColor(p, "Design"), "#ffee00");
   assert.equal(await label(p, "Design").locator("g").getAttribute("fill"), "#1B2A4A", "dark text on a light color");
   await p.keyboard.press("Escape");
   assert.equal(await p.locator(".lpop").count(), 0);
   assert.equal(await p.evaluate(() => document.activeElement.dataset.lane), "Design");
   await p.keyboard.press("ArrowRight"); await label(p, "Legal").focus(); await p.keyboard.press("Enter");
-  await p.locator(".lpop", { hasText: "Legal" }).getByText("No color").click();
+  await p.getByRole("dialog", { name: "Legal lane" }).getByText("No color").click();
   await p.mouse.click(1400, 950);
   assert.equal(await p.locator(".lpop").count(), 0);
   await p.reload({ waitUntil: "domcontentloaded" });
@@ -274,6 +274,81 @@ test("swimlanes: lanes keep their colors when events change", async () => {
   await p.evaluate(() => { ST.rows = Array.from({ length: 10 }, (_, i) => ["E" + i, "2026-05-0" + (i % 9 + 1), "", "", ["WS" + i]]); ST.rows[9][4] = ["__proto__"]; draw(); });
   assert.match(await labelColor(p, "__proto__"), /^#[0-9A-F]{6}$/);
   assert.equal(await p.evaluate(() => new Set(wsList().slice(0, 8).map(laneColor)).size), 8);
+  assert.deepEqual(p.errors, []);
+});
+
+const editList = p => p.getByRole("button", { name: "Rename or delete" }).click();
+const field = (p, i) => p.locator(".fpop [data-nm]").nth(i);
+const onEvents = p => p.evaluate(() => ST.rows.map(r => r[4].join("+")));
+
+test("workstreams: renaming changes every event and keeps the color and filter", async () => {
+  const p = await open();
+  await lanes(p);
+  const before = await onEvents(p), color = await labelColor(p, "Design");
+  await p.locator('[data-view="gantt"]').click();
+  await p.locator("#wf button", { hasText: "Design" }).click();
+  await editList(p);
+  await field(p, 1).fill("Brand"); await p.keyboard.press("Enter");
+  assert.deepEqual(await onEvents(p), before.map(s => s.replace("Design", "Brand")));
+  assert.equal(await p.evaluate(() => WF), "Brand");
+  assert.ok((await p.locator("#rows .fbtn").allTextContents()).includes("Operations, Brand"));
+  await field(p, 1).fill("brand");
+  await lanes(p); // leaving the field by clicking elsewhere saves it, and the click still works
+  assert.equal(await p.locator(".fpop").count(), 0);
+  assert.equal(await labelColor(p, "brand"), color);
+  await p.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await labelColor(p, "brand"), color);
+  assert.deepEqual(p.errors, []);
+});
+
+test("workstreams: a name in use, an empty one or one with a comma is refused", async () => {
+  const p = await open(), before = await onEvents(p);
+  await editList(p);
+  for (const [v, why] of [["LEGAL", /already a workstream called LEGAL/], ["  ", /needs a name/], ["A, B", /Commas/]]) {
+    await field(p, 1).fill(v); await p.keyboard.press("Enter");
+    assert.match(await p.locator(".wer").textContent(), why);
+    assert.equal(await field(p, 1).inputValue(), "Design");
+  }
+  await field(p, 1).fill("Half typed"); await p.keyboard.press("Escape");
+  assert.equal(await p.locator(".fpop").count(), 0);
+  assert.deepEqual(await onEvents(p), before);
+  assert.deepEqual(p.errors, []);
+});
+
+test("workstreams: deleting asks first and keeps the events", async () => {
+  const p = await open(), before = await onEvents(p), events = await names(p);
+  await editList(p);
+  await p.getByRole("button", { name: "Delete Design" }).click();
+  assert.match(await p.locator("#rep_t").textContent(), /^The 2 events in it stay/);
+  await p.locator("#rep button", { hasText: "Cancel" }).click();
+  assert.deepEqual(await onEvents(p), before);
+  await p.getByRole("button", { name: "Delete Design" }).click();
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => !wsList().includes("Design"));
+  assert.deepEqual(await names(p), events);
+  assert.deepEqual(await onEvents(p), before.map(s => s.split("+").filter(n => n !== "Design").join("+")));
+  for (let n = 3; n; n--) { await p.locator(".fpop .x").first().click(); await p.locator("#rep_y").click(); await p.waitForFunction(k => wsList().length === k, n - 1); }
+  await p.waitForFunction(() => !document.querySelector(".fpop"));
+  assert.equal(await p.locator("#wse").isHidden(), true);
+  assert.deepEqual(await names(p), events);
+  assert.deepEqual(p.errors, []);
+});
+
+test("workstreams: rename, recolor and delete from a lane label", async () => {
+  const p = await open();
+  await lanes(p);
+  await label(p, "Design").click();
+  await p.locator(".lpop [data-nm]").fill("Brand");
+  await p.locator(".lpop [aria-label=Green]").click();
+  assert.equal(await labelColor(p, "Brand"), "#5F7A2B");
+  assert.equal(await label(p, "Design").count(), 0);
+  await p.locator(".lpop .ldel").click();
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => !wsList().includes("Brand"));
+  assert.equal(await label(p, "Brand").count(), 0);
+  await p.evaluate(() => { ST.rows[0][4] = []; rows(); draw(); });
+  await label(p, "").click();
+  assert.equal(await p.locator(".lpop [data-nm], .lpop .ldel").count(), 0, "events with no workstream have no name to edit");
   assert.deepEqual(p.errors, []);
 });
 
