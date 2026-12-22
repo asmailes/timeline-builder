@@ -203,7 +203,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <details class="sec" open><summary>Events</summary><div class="sb"><div class="row h"><span>Event</span><span>Start</span><span>End (optional)</span><span>Status</span><span></span></div>
 <div id="rows"></div>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
-<p class="s" style="margin-top:12px">Starting from a spreadsheet? Fill in the template in Excel or Google Sheets, then copy it all, headings included, and paste it below.</p>
+<p class="s" style="margin-top:12px">Prefer a spreadsheet? The template downloads with your current events. Edit it in Excel or Google Sheets, copy it all, headings included, then paste it below and choose Replace with pasted rows.</p>
 <div class="bar"><button type="button" id="tpl">Download template</button></div>
 <label>Paste from Excel or a table (replaces the list). Use the order event, start date, end date, status, workstreams, or include the headings to use any order. Separate several workstreams with commas.</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Operations&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Integrations, Legal"></textarea>
@@ -430,8 +430,10 @@ document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target))closeWs(
 const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
 // Column position for each COLS entry if this row is a header (it must name the event and start columns), else null.
 function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));return m[0]>=0&&m[1]>=0?m:null}
-function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},st=i=>(ST.cats[Math.min(i,ST.cats.length-1)]||{n:""}).n,q=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
- return "\ufeff"+[COLS.map(k=>k[0]),["Example milestone",day(-14),"",st(0),"Operations"],["Example phase",day(7),day(49),st(1),"Operations, Integrations"],["Example launch",day(63),"",st(2),""]].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"}
+// The current events, or example rows when the list is empty. All events are included, even ones a workstream filter is hiding.
+function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},st=i=>(ST.cats[Math.min(i,ST.cats.length-1)]||{n:""}).n,q=v=>/[",]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ const data=ST.rows.length?ST.rows:[["Example milestone",day(-14),"",st(0),["Operations"]],["Example phase",day(7),day(49),st(1),["Operations","Integrations"]],["Example launch",day(63),"",st(2),[]]];
+ return "\ufeff"+[COLS.map(k=>k[0]),...data.map(r=>[...[0,1,2,3].map(i=>r[i]),(r[4]||[]).join(", ")])].map(r=>r.map(v=>q(String(v||"").replace(/\s+/g," "))).join(",")).join("\r\n")+"\r\n"}
 
 function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],lines=t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim()));const hm=lines.length?headerMap(lines[0]):null;
  const addCat=n=>{const k=ST.cats.find(k=>k.n.toLowerCase()===n.toLowerCase());if(k)return k.n;ST.cats.push({n,c:palette[ST.cats.length%palette.length],d:0});return n};
