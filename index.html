@@ -53,7 +53,7 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .sw input{appearance:none;flex:none;width:34px;height:20px;margin:0;padding:0;border:1px solid var(--mu);border-radius:999px;background:var(--seg);position:relative;cursor:pointer}
 .sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--mu);transition:transform .12s}
 .sw input:checked{background:#F2B04A;border-color:#F2B04A}.sw input:checked::after{transform:translateX(14px);background:#1B2A4A}
-.swr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:4px}.swr small{color:var(--mu);font-size:12px}
+.swr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:4px}.swr small{color:var(--mu);font-size:12px}.swr button{margin-left:auto;padding:4px 10px;font-size:12px}
 .row input,.row select{width:100%;padding:4px 6px;font-size:12px;border-radius:5px;font-variant-numeric:tabular-nums}
 .fsel input{width:100%}
 .fbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-weight:500;padding:6px 9px}
@@ -92,6 +92,8 @@ p.cap{margin-top:20px;max-width:70ch}
 #msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
 @media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 .wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
+.wen{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;padding:3px 4px}.wen .x{min-height:32px}.wer{margin:6px 4px 2px;font-size:12px;color:var(--bad)}.wer:empty{display:none}
+.lpop>input{width:100%}.lpop .ldel{width:100%;margin-top:8px;font-size:12.5px}
 .lpop{width:216px;padding:12px}.lpop b{font-weight:650;overflow-wrap:anywhere}
 .lsw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 12px}.lsw button{height:34px;padding:0;border:1px solid color-mix(in srgb,var(--tx) 25%,transparent);border-radius:7px}
 .lsw button:hover{filter:brightness(1.12)}.lsw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--pn),0 0 0 4px var(--tx)}
@@ -256,7 +258,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <details class="sec" open><summary>Categories and key</summary><div class="sb"><p class="s" id="cath">Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.</p>
 <div id="cats" style="margin-top:8px"></div>
 <div class="bar"><button id="addcat">Add category</button></div></div></details>
-<details class="sec" open><summary>Events</summary><div class="sb"><div class="swr"><label class="sw"><input type="checkbox" role="switch" id="wsw"> Workstreams</label><small id="wsn" hidden>Hidden, but kept with your events.</small></div>
+<details class="sec" open><summary>Events</summary><div class="sb"><div class="swr"><label class="sw"><input type="checkbox" role="switch" id="wsw"> Workstreams</label><small id="wsn" hidden>Hidden, but kept with your events.</small><button type="button" id="wse" aria-haspopup="dialog" hidden>Rename or delete</button></div>
 <div class="row h" id="rowh"><span>Event</span><span class="rd"><span>Start</span><span>End</span></span><span>Status</span></div>
 <div id="rows"></div>
 <p class="s warn" id="rmsg" role="status" hidden></p>
@@ -421,6 +423,19 @@ function fillShape(f,col,bg,b,dash="5 3"){const{x,y,w,h,r}=b,st=`stroke="${col}"
  const hit=(px,py)=>{const dx=Math.abs(px-mx),dy=Math.abs(py-my);if(b.diamond)return dx/w+dy/h<=.5;const cx=dx-(w/2-r),cy=dy-(h/2-r);return dx<=w/2&&dy<=h/2&&!(cx>0&&cy>0&&cx*cx+cy*cy>r*r)};
  let d="";for(let s=x+y+5;s<x+w+y+h;s+=9){let a=Math.max(x,s-y-h),z=Math.min(x+w,s-y);while(a<z&&!hit(a,s-a))a+=.5;while(z>a&&!hit(z,s-z))z-=.5;if(z-a>1)d+=`M${a} ${s-a}L${z} ${s-z}`}
  return shape(fillColor(f,col,bg))+`<path d="${d}" fill="none" stroke="${mix(col,bg,.38)}" stroke-width="3"/>`+shape("none")}
+// Renames a workstream on every event and keeps its place, color and filter. Returns why it couldn't, or "" when it's done.
+// A name already in use is refused, because it would mix the two workstreams' events for good.
+function wsRename(w,to){const k=w.toLowerCase(),n=to.trim(),nk=n.toLowerCase();if(n===w)return "";
+ if(!n)return "A workstream needs a name, so it wasn't changed.";
+ if(/[,;]/.test(n))return "Commas and semicolons separate workstreams, so a name can't contain them.";
+ if(nk!==k&&wsList().some(x=>x.toLowerCase()===nk))return `There's already a workstream called ${n}, so the name wasn't changed.`;
+ ST.rows.forEach(r=>{r[4]=rws(r).map(x=>x.toLowerCase()===k?n:x)});
+ if(nk!==k){delete ST.wc[nk];if(Object.hasOwn(ST.wc,k)){ST.wc[nk]=ST.wc[k];delete ST.wc[k]}}
+ if(WF===w)WF=n;wsButtons();draw();return ""}
+// Takes a workstream off every event, after asking. The events stay.
+async function wsDelete(w){const k=w.toLowerCase(),has=r=>rws(r).some(x=>x.toLowerCase()===k),n=ST.rows.filter(has).length;
+ if(!await ask(`Delete the ${w} workstream?`,n===1?"The 1 event in it stays on your timeline, without this workstream.":`The ${n} events in it stay on your timeline, without this workstream.`,"Delete workstream"))return false;
+ ST.rows.filter(has).forEach(r=>{r[4]=rws(r).filter(x=>x.toLowerCase()!==k)});delete ST.wc[k];wsButtons();draw();note(`Deleted the ${w} workstream.`);return true}
 // Filter: null shows everything, "" shows events with no workstream. Not saved, so a reopened timeline is always complete.
 let WF=null;
 const wsHit=(r,w)=>w===null||(w===""?!rws(r).length:rws(r).includes(w));
@@ -576,34 +591,38 @@ function build(){
 function wsSwitch(on){ST.ws=on?"1":"0";if(!on)WF=null;rows();draw()}
 $("wsw").onchange=e=>wsSwitch(e.target.checked);
 function wsUI(){const on=ST.ws!=="0",l=on?wsList():[],el=$("wf");if(!on&&ST.view==="lanes")ST.view="line";
- $("wsw").checked=on;$("wsn").hidden=on||!wsList().length;document.querySelector('[data-view="lanes"]').hidden=!on;$("view").value=ST.view;seg();
+ $("wsw").checked=on;$("wsn").hidden=on||!wsList().length;$("wse").hidden=!l.length;document.querySelector('[data-view="lanes"]').hidden=!on;$("view").value=ST.view;seg();
  if(WF!==null&&!(l.length&&ST.rows.some(r=>wsHit(r,WF))))WF=null;el.hidden=!l.length;
  const b=(w,t)=>`<button type="button" data-w="${w===null?"all":"="+esc(w)}" aria-pressed="${WF===w}">${esc(t)} <i>${ST.rows.filter(r=>wsHit(r,w)).length}</i></button>`;
  el.innerHTML=l.length?b(null,"All workstreams")+l.map(w=>b(w,w)).join("")+(ST.rows.some(r=>wsHit(r,""))?b("","No workstream"):"")+(WF===null?"":"<small>Image and HTML downloads show this view only.</small>"):""}
 $("wf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.w;WF=v==="all"?null:v.slice(1);draw();const f=$("wf").querySelector('[aria-pressed="true"]');if(f)f.focus()});
 // Swimlanes only: makes lane labels clickable (here rather than in build(), so downloads stay plain pictures) and shows each category's fill in place of its color.
 function laneUI(){const on=ST.view==="lanes",c=ST.c;$("cats").classList.toggle("fills",on);
- $("cath").textContent=on?"In Swimlanes, color shows the lane and each category gets its own fill. Click a lane's label in the timeline to change its color.":"Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.";
+ $("cath").textContent=on?"In Swimlanes, color shows the lane and each category gets its own fill. Click a lane's label in the timeline to rename it or change its color.":"Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.";
  if(!on){closeLane();return}
  document.querySelectorAll("#cats .cfill").forEach((el,i)=>{const f=fillOf(i);el.setAttribute("aria-label",f[0].toUpperCase()+f.slice(1)+" fill in Swimlanes");el.innerHTML=`<svg viewBox="0 0 38 34" aria-hidden="true"><rect width="38" height="34" fill="${c.bg}"/>${fillShape(f,c.tx,c.bg,{x:7,y:7,w:24,h:20,r:4},"4 2.5")}</svg>`});
- document.querySelectorAll("#stage [data-lane]").forEach(g=>{const n=g.dataset.lane||"No workstream";g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-haspopup","dialog");g.setAttribute("aria-label",`Change color of the ${n} lane`);
-  const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent="Change lane color";g.prepend(t)})}
+ document.querySelectorAll("#stage [data-lane]").forEach(g=>{const n=g.dataset.lane||"No workstream";g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-haspopup","dialog");g.setAttribute("aria-label",g.dataset.lane?`Edit the ${n} lane`:`Change color of the ${n} lane`);
+  const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=g.dataset.lane?"Rename, recolor or delete":"Change lane color";g.prepend(t)})}
 let LN=null;
-function closeLane(){if(LN){LN.el.remove();LN=null}}
+// Leaving a name field saves what was typed, so do that before the popup goes away.
+function closePop(el){if(el.contains(document.activeElement))document.activeElement.blur();el.remove()}
+function closeLane(){if(LN){const{el}=LN;LN=null;closePop(el)}}
 const laneLabel=w=>[...document.querySelectorAll("#stage [data-lane]")].find(g=>g.dataset.lane===w);
 function openLane(w){const was=LN&&LN.w===w;closeLane();if(was)return;
- const el=document.createElement("div"),n=w||"No workstream";el.className="cal-pop lpop";el.setAttribute("role","dialog");el.setAttribute("aria-label",`Color of the ${n} lane`);LN={el,w};
- el.innerHTML=`<b>${esc(n)} color</b><div class="lsw">${LANE_COLORS.map(([t,v])=>`<button type="button" data-c="${v}" aria-label="${t}" title="${t}" style="background:${v}"></button>`).join("")}</div><div class="g2"><label>Custom <input type="color"></label><button type="button" data-c="">No color</button></div>`;
- const inp=el.querySelector("input"),mark=()=>{const v=laneColor(w);el.querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c.toLowerCase()===v.toLowerCase()));if(v)inp.value=v};
+ const el=document.createElement("div"),n=w||"No workstream";el.className="cal-pop lpop";el.setAttribute("role","dialog");el.setAttribute("aria-label",w?`${n} lane`:`Color of the ${n} lane`);LN={el,w};
+ el.innerHTML=(w?`<input data-nm value="${esc(w)}" aria-label="Workstream name"><p class="wer" role="status"></p>`:`<b>${esc(n)} color</b>`)+`<div class="lsw">${LANE_COLORS.map(([t,v])=>`<button type="button" data-c="${v}" aria-label="${t}" title="${t}" style="background:${v}"></button>`).join("")}</div><div class="g2"><label>Custom <input type="color"></label><button type="button" data-c="">No color</button></div>`+(w?`<button type="button" class="ldel">Delete workstream</button>`:"");
+ const inp=el.querySelector("input[type=color]"),mark=()=>{const v=laneColor(w);el.querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c.toLowerCase()===v.toLowerCase()));if(v)inp.value=v};
  const set=v=>{ST.wc[w.toLowerCase()]=v;draw();mark()};mark();
- el.onclick=e=>{const b=e.target.closest("[data-c]");if(b)set(b.dataset.c)};inp.oninput=()=>set(inp.value);
- el.onkeydown=e=>{if(e.key==="Escape"){closeLane();const g=laneLabel(w);if(g)g.focus()}};
+ el.onclick=async e=>{const b=e.target.closest("[data-c]");if(b)set(b.dataset.c);else if(e.target.closest(".ldel")){closeLane();if(!await wsDelete(w)){const g=laneLabel(w);if(g)g.focus()}}};
+ if(w)nameField(el.querySelector("[data-nm]"),el,()=>w,v=>{w=v;if(LN&&LN.el===el)LN.w=v;el.setAttribute("aria-label",`${v} lane`)});
+ inp.oninput=()=>set(inp.value);
+ el.onkeydown=e=>{if(e.key==="Escape"){if(e.target.matches("[data-nm]"))e.target.value=w;closeLane();const g=laneLabel(w);if(g)g.focus()}};
  document.body.appendChild(el);const q=laneLabel(w).getBoundingClientRect();
  el.style.left=Math.max(8,Math.min(q.right+8,innerWidth-el.offsetWidth-8))+"px";el.style.top=Math.max(8,Math.min(q.top,innerHeight-el.offsetHeight-8))+"px";
  (el.querySelector('[aria-pressed="true"]')||inp).focus()}
 $("stage").addEventListener("click",e=>{const g=e.target.closest("[data-lane]");if(g)openLane(g.dataset.lane)});
 $("stage").addEventListener("keydown",e=>{const g=e.target.closest("[data-lane]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openLane(g.dataset.lane)}});
-document.addEventListener("mousedown",e=>{if(LN&&!LN.el.contains(e.target)&&!e.target.closest("[data-lane]"))closeLane()});
+document.addEventListener("mousedown",e=>{if(!LN||LN.el.contains(e.target))return;const g=e.target.closest("[data-lane]");if(!g||g.dataset.lane!==LN.w)closeLane()});
 // Marks dates that can't be read, and end dates that come before their start.
 function dateMarks(){let bad=0,early=0;$("rows").querySelectorAll('[data-j="1"],[data-j="2"]').forEach(t=>{const r=ST.rows[+t.dataset.i];if(!r)return;const v=r[+t.dataset.j],d=pd(v),un=!!String(v).trim()&&!d,a=pd(r[1]),ea=t.dataset.j==="2"&&!!d&&!!a&&d<a;
   if(un)bad++;if(ea)early++;t.classList.toggle("bad",un||ea);if(un||ea)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});
@@ -622,7 +641,20 @@ function rows(){const el=$("rows"),on=ST.ws!=="0";el.innerHTML="";el.classList.t
 const wsText=r=>rws(r).map(esc).join(", ")||"Add workstream";
 const wsLabel=r=>`Workstreams for ${esc(r[0])}: ${rws(r).map(esc).join(", ")||"none"}`;
 let WP=null;
-function closeWs(){if(WP){WP.remove();WP=null}}
+function closeWs(){if(WP){const el=WP;WP=null;closePop(el)}}
+// Updates the workstream buttons in place, so a click that ends a rename still reaches what was clicked.
+function wsButtons(){$("rows").querySelectorAll("[data-ws]").forEach(b=>{const r=ST.rows[+b.dataset.ws];b.firstElementChild.innerHTML=wsText(r);b.setAttribute("aria-label",`Workstreams for ${r[0]}: ${rws(r).join(", ")||"none"}`)})}
+// A field that renames a workstream on Enter or on leaving it, rather than per keystroke, so typing past another workstream's name is safe.
+// A name that can't be used goes back to what it was, with the reason shown in the popup.
+function nameField(t,el,get,set){t.onchange=()=>{const n=t.value.trim(),bad=wsRename(get(),n);if(!bad)set(n);t.value=get();el.querySelector(".wer").textContent=bad;if(bad&&el!==WP&&!(LN&&LN.el===el))note(bad)}}
+function editWs(){closeWs();const btn=$("wse"),el=document.createElement("div");el.className="cal-pop fpop";el.setAttribute("role","dialog");el.setAttribute("aria-label","Rename or delete workstreams");WP=el;let names;
+ const paint=()=>{names=wsList();el.innerHTML=names.map((n,i)=>`<div class="wen"><input data-nm="${i}" value="${esc(n)}" aria-label="Workstream name"><button type="button" class="x" data-dw="${i}" aria-label="Delete ${esc(n)}" title="Delete">✕</button></div>`).join("")+`<p class="wer" role="status"></p>`;
+  el.querySelectorAll("[data-nm]").forEach((t,i)=>nameField(t,el,()=>names[i],v=>{names[i]=v;t.nextElementSibling.setAttribute("aria-label","Delete "+v)}))};
+ paint();document.body.appendChild(el);el.style.width="252px";const q=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(q.right-252,innerWidth-260))+"px";el.style.top=Math.max(8,Math.min(q.bottom+4,innerHeight-el.offsetHeight-8))+"px";
+ el.onclick=async e=>{const b=e.target.closest("[data-dw]");if(!b)return;const i=+b.dataset.dw;if(!await wsDelete(names[i]))return;if(!wsList().length){closeWs();$("wsw").focus();return}paint();el.querySelectorAll("[data-nm]")[Math.min(i,names.length-1)].focus()};
+ el.onkeydown=e=>{if(e.key!=="Escape")return;const i=e.target.dataset.nm;if(i!=null)e.target.value=names[+i];closeWs();btn.focus()};
+ el.querySelector("input").focus()}
+$("wse").onclick=editWs;
 function openWs(btn){closeWs();const row=ST.rows[+btn.dataset.ws],el=document.createElement("div");el.className="cal-pop fpop wpop";el.setAttribute("role","dialog");el.setAttribute("aria-label","Workstreams");WP=el;let names=wsList();
  const paint=()=>{el.innerHTML=names.map((n,i)=>`<label><input type="checkbox" data-n="${i}"${rws(row).includes(n)?" checked":""}> ${esc(n)}</label>`).join("")+`<form><input placeholder="New workstream" aria-label="New workstream"><button>Add</button></form>`};
  const done=()=>{btn.firstElementChild.innerHTML=wsText(row);btn.setAttribute("aria-label",`Workstreams for ${row[0]}: ${rws(row).join(", ")||"none"}`);draw()};
@@ -631,7 +663,7 @@ function openWs(btn){closeWs();const row=ST.rows[+btn.dataset.ws],el=document.cr
  el.onsubmit=e=>{e.preventDefault();const add=wsClean(el.querySelector("form input").value).map(n=>names.find(x=>x.toLowerCase()===n.toLowerCase())||n);if(!add.length)return;row[4]=[...new Set(rws(row).concat(add))];names=[...new Set(names.concat(add))];paint();done();el.querySelector("form input").focus()};
  el.onkeydown=e=>{if(e.key==="Escape"){closeWs();btn.focus()}};
  el.querySelector("input").focus()}
-document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target))closeWs()});
+document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target)&&!$("rep").contains(e.target))closeWs()});
 
 // Spreadsheet columns: template heading, then the headings recognized when a pasted table includes its header row.
 const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
