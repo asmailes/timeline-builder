@@ -174,6 +174,8 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <details class="sec" open><summary>Events</summary><div class="sb"><div class="row h"><span>Event</span><span>Start</span><span>End (optional)</span><span>Status</span><span></span></div>
 <div id="rows"></div>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
+<p class="s" style="margin-top:12px">Starting from a spreadsheet? Fill in the template in Excel or Google Sheets, then copy it all, headings included, and paste it below.</p>
+<div class="bar"><button type="button" id="tpl">Download template</button></div>
 <label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status.</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned"></textarea>
 <div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
@@ -323,9 +325,19 @@ function rows(){const el=$("rows");el.innerHTML="";
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
   d.innerHTML=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">${dt(i,1,r[1],"yyyy-mm-dd","Start")}${dt(i,2,r[2],"optional","End")}<select data-i="${i}" data-j="3">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;el.appendChild(d)})}
 
-function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];return t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim())).map(cells=>{
+// Spreadsheet columns: template heading, then the headings recognized when a pasted table includes its header row.
+const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i]];
+// Column position for each COLS entry if this row is a header (it must name the event and start columns), else null.
+function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));return m[0]>=0&&m[1]>=0?m:null}
+function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},st=i=>(ST.cats[Math.min(i,ST.cats.length-1)]||{n:""}).n,q=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ return "\ufeff"+[COLS.map(k=>k[0]),["Example milestone",day(-14),"",st(0)],["Example phase",day(7),day(49),st(1)],["Example launch",day(63),"",st(2)]].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"}
+
+function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],lines=t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim()));const hm=lines.length?headerMap(lines[0]):null;
+ const addCat=n=>{const k=ST.cats.find(k=>k.n.toLowerCase()===n.toLowerCase());if(k)return k.n;ST.cats.push({n,c:palette[ST.cats.length%palette.length],d:0});return n};
+ if(hm)return lines.slice(1).map(cells=>{const[l,a,b,s]=hm.map(i=>i<0?"":(cells[i]||"").trim()),da=pd(a),db=pd(b);return l&&da?[l,iso(da),db?iso(db):"",s&&!/^(auto|n\/a|none|-|—)$/i.test(s)?addCat(s):""]:null}).filter(Boolean);
+ return lines.map(cells=>{
  const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(!x||/^(auto|n\/a|none|-|—)$/i.test(x))return;const k=ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
- if(!status&&txt[1]&&txt[1].length<30){status=txt[1];if(!ST.cats.some(k=>k.n.toLowerCase()===status.toLowerCase()))ST.cats.push({n:status,c:palette[ST.cats.length%palette.length],d:0})}
+ if(!status&&txt[1]&&txt[1].length<30)status=addCat(txt[1]);
  return[txt[0]||"",dates[0]||"",dates[1]||"",status]}).filter(r=>r[0]&&r[1])}
 
 function catUI(){const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
@@ -366,6 +378,7 @@ $("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"",""]);rows();d
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(pd(a[1])||0)-(pd(b[1])||0));rows();draw()};
 $("clear").onclick=()=>{ST.rows=[];rows();draw()};
 const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}ST.rows=app?ST.rows.concat(r):r;catUI();rows();draw();note("Loaded "+r.length+" rows.")};
+$("tpl").onclick=()=>save_("timeline-template.csv",new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 function note(t){$("msg").textContent=t}
 
