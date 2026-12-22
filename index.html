@@ -68,7 +68,7 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .row.h{font-size:11.5px;color:var(--mu);font-weight:500}
 .dt{position:relative;display:block}.dt input:not([type=date]){padding-right:24px}
 .cal{position:absolute;right:3px;top:calc(50% - 11px);width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);display:grid;place-items:center;border-radius:5px}.cal:hover{background:var(--soft);color:var(--ac);border:0}
-.row input.bad,.sb input.bad{border-color:var(--bad)}
+.row input.bad,.sb input.bad{border-color:var(--bad)}.warn{margin-top:8px}
 .cal-pop{position:fixed;z-index:50;width:252px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);padding:10px}
 .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ch b{font-weight:650}.ch button{width:28px;height:28px;padding:0}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cg i{font-style:normal;font-size:11px;color:var(--mu);padding:3px 0}
@@ -228,6 +228,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <p class="s">Build a timeline from a table, then export it.</p>
 <div class="proj"><div class="bar"><button type="button" id="op">Open project</button><button type="button" id="sv">Save project</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
 <p class="s" id="auto" hidden></p>
+<div class="bsv" id="tab2" role="status" hidden><span>This timeline was changed in another tab, so changes here aren't being saved.</span><div class="bar"><button type="button" id="t2u">Use the other tab's version</button><button type="button" id="t2k">Keep this version</button></div></div>
 <details class="pkey"><summary>Use a project key</summary>
 <label for="key">Project key (copy to keep it, paste to restore)</label>
 <textarea id="key" placeholder="TL1:…" style="height:60px"></textarea>
@@ -235,12 +236,12 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <div id="pmsg" role="status"></div></div>
 <details class="sec" open><summary>Layout</summary><div class="sb"><div class="g3">
 
-<div><label>Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
-<div><label>Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
-<div id="spreadf"><label>Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
+<div><label for="scale">Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
+<div><label for="today">Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
+<div id="spreadf"><label for="spread">Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
 <div id="fzf" hidden><label for="fz">Text size</label><select id="fz"><option value="11">Small</option><option value="13">Standard</option><option value="15">Large</option><option value="17">Extra large</option></select></div>
 </div>
-<div class="g2"><div><label>Title</label><input id="title"></div><div><label>Subtitle</label><input id="sub"></div></div>
+<div class="g2"><div><label for="title">Title</label><input id="title"></div><div><label for="sub">Subtitle</label><input id="sub"></div></div>
 <div class="g2" id="rng"><div><label>Timeline starts</label><span class="dt"><input data-r="rs" placeholder="auto" aria-label="Timeline starts"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div><div><label>Timeline ends</label><span class="dt"><input data-r="re" placeholder="auto" aria-label="Timeline ends"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span></div></div>
 <div class="bar" style="margin-top:8px"><button type="button" id="fit">Fit to events</button></div>
 <p class="s" style="margin-top:6px">Leave blank to fit all events. Events that run past either date are cut off with an arrow; events entirely outside are hidden.</p></div></details>
@@ -250,6 +251,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <details class="sec" open><summary>Events</summary><div class="sb"><div class="swr"><label class="sw"><input type="checkbox" role="switch" id="wsw"> Workstreams</label><small id="wsn" hidden>Hidden, but kept with your events.</small></div>
 <div class="row h" id="rowh"><span>Event</span><span class="rd"><span>Start</span><span>End</span></span><span>Status</span></div>
 <div id="rows"></div>
+<p class="s warn" id="rmsg" role="status" hidden></p>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
 <details class="imp"><summary>Import from a spreadsheet</summary>
 <p class="s">Download the template, which includes your current events. Edit it in Excel or Google Sheets, then copy everything and paste it here.</p>
@@ -260,15 +262,15 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <p class="s" style="margin-top:8px">Without headings, use this column order: event, start date, end date, status, workstreams. Separate workstreams with commas.</p></details></div></details>
 <details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
 <p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
-<label>Presets</label><select id="preset"></select>
+<label for="preset">Presets</label><select id="preset"></select>
 
 <div class="g3">
-<div><label>Brand / axis</label><input type="color" id="c_pri"></div>
+<div><label for="c_pri">Brand / axis</label><input type="color" id="c_pri"></div>
 
 
 
-<div><label>Text</label><input type="color" id="c_tx"></div>
-<div><label>Background</label><input type="color" id="c_bg"></div>
+<div><label for="c_tx">Text</label><input type="color" id="c_tx"></div>
+<div><label for="c_bg">Background</label><input type="color" id="c_bg"></div>
 </div>
 <label for="lgb">Logo</label><div class="lgr"><img id="lgi" alt="Your logo" hidden><button type="button" id="lgb">Add logo</button><button type="button" id="lgx" hidden>Remove logo</button><input type="file" id="lgf" accept="image/*" aria-label="Logo file" hidden></div>
 <div class="bsv" id="bsv" hidden><span>You have saved branding that this timeline doesn't use.</span><div class="bar"><button type="button" id="bsu">Use saved branding</button><button type="button" id="bsf">Forget it</button></div></div>
@@ -312,12 +314,26 @@ const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d
 // The example's dates above are written for April 2026. EXAMPLE_NOW moves them to the current month, in whole weeks so weekdays and durations stay the same.
 // Workstreams on ("1") or off ("0"). Timelines saved before the switch existed start on if they use workstreams.
 function wsMode(o){return o.ws==="0"||o.ws==="1"?o.ws:o.view==="lanes"||o.rows.some(r=>Array.isArray(r)&&Array.isArray(r[4])&&r[4].length)?"1":"0"}
+// Copies a saved or opened timeline into ST, keeping only the parts that are usable, so damaged data can't stop the tool from starting.
+const HEX=/^#[0-9a-f]{6}$/i,MAXLOGO=200000;
+const okLogo=l=>!!(l&&typeof l.src==="string"&&l.src.length<=MAXLOGO&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(l.src)&&+l.width>0&&+l.height>0);
+function takeProject(o){if(!o||!Array.isArray(o.rows))throw new Error("Not a timeline project");
+ const txt=v=>v==null||typeof v==="object"?"":String(v);
+ const rr=o.rows.filter(Array.isArray).map(r=>[0,1,2,3].map(i=>txt(r[i])).concat([Array.isArray(r[4])?r[4].filter(n=>typeof n==="string"):[]]));
+ rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});
+ const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).map(k=>({n:String(k.n),c:HEX.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
+ if(o.c)for(const k in ST.c){if(HEX.test(o.c[k]))ST.c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")ST.c[k]=""}
+ ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
+ for(const[k,l]of Object.entries({view:["line","gantt","lanes"],scale:["auto","year","month","week"],today:["0","1"],spread:["0","1"],fz:["11","13","15","17"]}))if(l.includes(o[k]))ST[k]=o[k];
+ ST.rows=rr;ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.logo=okLogo(o.logo)?o.logo:undefined}
 const EXAMPLE_RAW=JSON.stringify(ST);
 const EXAMPLE_NOW=(()=>{const n=new Date(),wk=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),1)-Date.UTC(2026,3,1))/6048e5);
  const mv=s=>s&&new Date(Date.parse(s)+wk*6048e5).toISOString().slice(0,10);
  const rows=JSON.parse(EXAMPLE_RAW).rows.map(r=>[r[0],mv(r[1]),mv(r[2]),...r.slice(3)]),ys=rows.flatMap(r=>[r[1],r[2]]).filter(Boolean).map(d=>d.slice(0,4)).sort(),a=ys[0],b=ys[ys.length-1];
  return{rows,sub:"Key milestones, "+(a===b?a:a+"–"+b)}})();
-try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows){Object.assign(ST,s);ST.ws=wsMode(s)}}catch(e){}
+// SEEN is the saved copy this tab last read or wrote. A different one in storage means another tab saved since.
+let SEEN=null;
+try{SEEN=localStorage.getItem("tl-v2");if(SEEN)takeProject(JSON.parse(SEEN))}catch(e){}
 // Saved timelines still on the old default colors move to the AxlePM defaults; any color someone picked is kept.
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
@@ -332,23 +348,40 @@ let FRESH=false;
  if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
-const save=()=>{if(!READY)return;FRESH=false;try{localStorage.setItem("tl-v2",JSON.stringify(ST));autoNote(true)}catch(e){autoNote(false)}};
+const save=()=>{if(!READY)return;FRESH=false;try{
+ // Another tab's work is never overwritten without asking.
+ const cur=localStorage.getItem("tl-v2");if(cur!==null&&cur!==SEEN){$("tab2").hidden=false;$("auto").hidden=true;return}
+ const t=JSON.stringify(ST);localStorage.setItem("tl-v2",t);SEEN=t;$("tab2").hidden=true;autoNote(true)}catch(e){autoNote(false)}};
+function useSaved(){const t=localStorage.getItem("tl-v2");READY=false;try{load(JSON.parse(t));SEEN=t;FRESH=false;$("tab2").hidden=true;autoNote(true)}catch(e){note("The other tab's version couldn't be opened.")}finally{READY=true}}
+$("t2u").onclick=useSaved;
+$("t2k").onclick=()=>{try{SEEN=localStorage.getItem("tl-v2")}catch(e){}save()};
+// The untouched example just follows the other tab; a timeline being worked on asks first.
+addEventListener("storage",e=>{if(e.key!=="tl-v2"||e.newValue===null)return;if(e.newValue===SEEN){$("tab2").hidden=true;autoNote(true)}else if(FRESH)useSaved();else{$("tab2").hidden=false;$("auto").hidden=true}});
 function autoNote(ok){const t=ok?"Saved in this browser. Save a project to keep a copy or move it to another computer.":"This browser isn't saving your work. Save a project to keep it.",p=$("auto");p.hidden=false;if(p.textContent!==t)p.textContent=t}
 // Work saved on an earlier visit gets the note straight away; the untouched example gets it after the first change.
 try{if(localStorage.getItem("tl-v2"))autoNote(true)}catch(e){autoNote(false)}
 
-function pd(s){s=String(s||"").trim();if(!s)return null;let m;
- if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3]);
- if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[1]-1,+m[2])}
+const MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
+// Reads a date, or gives null for anything that isn't clearly one: "Phase 1" and February 31 are not dates.
+// 5/6/2026 is May 6 unless dayFirst is set; 31/12/2026 can only be December 31, so it's read that way.
+function pd(s,dayFirst){s=String(s||"").trim().replace(/(\d)(T|,?\s+)\d{1,2}:\d{2}.*$/i,"$1");if(!s)return null;let m;
+ const mk=(y,mo,d)=>{y=+y;if(y<100)y+=2000;const t=new Date(y,mo-1,+d);return t.getMonth()===mo-1&&t.getDate()===+d?t:null};
+ const mon=n=>n.length<3?0:MONTHS.findIndex(x=>x.startsWith(n.toLowerCase()))+1;
+ if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/))return mk(m[1],+m[2],m[3]);
+ if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/)){const day=+m[1]>12||dayFirst&&+m[2]<=12;return day?mk(m[3],+m[2],m[1]):mk(m[3],+m[1],m[2])}
  if(/^\d{5}$/.test(s))return new Date(1899,11,30+ +s);
  if(/^\d{4}$/.test(s))return new Date(+s,0,1);
- const d=new Date(s);return isNaN(d)?null:d}
+ s=s.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i,"");
+ if(m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]+)\.?,?[\s-]+(\d{2}|\d{4})$/i))return mon(m[2])?mk(m[3],mon(m[2]),m[1]):null;
+ if(m=s.match(/^([a-z]+)\.?[\s-]+(\d{1,2})(?:st|nd|rd|th)?,?[\s-]+(\d{4})$/i))return mon(m[1])?mk(m[3],mon(m[1]),m[2]):null;
+ if(m=s.match(/^([a-z]+)\.?,?(?:[\s-]+(\d{4})|-(\d{2}))$/i))return mon(m[1])?mk(m[2]||m[3],mon(m[1]),1):null;
+ return null}
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fd=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const fs=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const CT=i=>ST.cats[i]||ST.cats[0]||{n:"",c:"#888888",d:0};
-function stat(v,start,end){v=(v||"").trim().toLowerCase();const n=ST.cats.length;if(!n)return 0;if(v){let i=ST.cats.findIndex(k=>k.n.toLowerCase()===v);if(i<0)i=ST.cats.findIndex(k=>{const m=k.n.toLowerCase();return v.length>=3&&m.length>=3&&(m.startsWith(v)||v.startsWith(m))});if(i>=0)return i}return Math.min((end||start)<=new Date()?0:1,n-1)}
+function stat(v,start,end){v=(v||"").trim().toLowerCase();const n=ST.cats.length;if(!n)return 0;if(v){let i=ST.cats.findIndex(k=>k.n.toLowerCase()===v);if(i<0)i=ST.cats.findIndex(k=>{const m=k.n.toLowerCase();return v.length>=3&&m.length>=3&&(m.startsWith(v)||v.startsWith(m))});if(i>=0)return i}const d=new Date();return Math.min((end||start)<new Date(d.getFullYear(),d.getMonth(),d.getDate())?0:1,n-1)}
 
 // Workstreams: row[4] is a list of names, the same shape the client portal uses, so project files move between the two. Rows saved before this have no row[4].
 const rws=r=>Array.isArray(r[4])?r[4]:[];
@@ -371,8 +404,7 @@ function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")
 /* Saved branding: fonts, colors and a logo that new work starts with. The format is shared with Org Chart Builder
    (docs/chart-format.md there). Every tool is on axlepm.com, so they all share this one copy.
    brand-store.html stays for tools still open at an old address. */
-const BKEY="axlepm:brand:v1",HEX=/^#[0-9a-f]{6}$/i,MAXLOGO=200000;
-const okLogo=l=>!!(l&&typeof l.src==="string"&&l.src.length<=MAXLOGO&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(l.src)&&+l.width>0&&+l.height>0);
+const BKEY="axlepm:brand:v1";
 function logoSize(l){if(!okLogo(l))return null;const f=Math.min(200/l.width,48/l.height);return{src:l.src,w:Math.round(l.width*f),h:Math.round(l.height*f)}}
 function cleanBrand(b){const o={};if(!b||typeof b!=="object")return o;
  for(const k of["primaryFont","secondaryFont"])if(typeof b[k]==="string"){const f=b[k].replace(/['"\\<>&;{}]/g,"").slice(0,60);if(f)o[k]=f}
@@ -420,9 +452,13 @@ function build(){
  const ev=ev0.filter(e=>(e.b||e.a)>=min&&e.a<=max).map(e=>({...e,oa:e.a,ob:e.b,a:e.a<min?min:e.a,b:e.b&&e.b>max?max:e.b,cr:!!(e.b&&e.b>max),cl:!!(e.b&&e.a<min)}));
  if(!ev.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">No events fall inside the selected timeline dates</text></svg>`;
  const legend=y=>{const it=ST.cats.map(k=>[k,34+k.n.length*7]);let x=WIDE?40:W-40-it.reduce((a,b)=>a+b[1],0);return it.map(([k,w])=>{const r=`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/><text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
- const titleSvg=((ST.title||ST.sub)?`<text x="40" y="40" font-size="28" font-weight="700" fill="${c.pri}">${esc(ST.title)}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(ST.sub)}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
  const now=new Date();
  const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
+ // Shortens text to a width, by whole characters so emoji aren't split.
+ const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;const q=[...t];while(q.length>1&&tw(q.join("").trimEnd()+"…",wt,sz,fam)>w)q.pop();return q.join("").trimEnd()+"…"};
+ // A long title gets smaller, down to 18px, before it's shortened. It leaves room for the logo, or for the key when they share a line.
+ const HW=W-80-(LG?LG.w+24:0)-(WIDE?0:LW+20);let TZ=28;while(TZ>18&&tw(ST.title,700,TZ,FR)>HW)TZ--;
+ const titleSvg=((ST.title||ST.sub)?`<text x="40" y="40" font-size="${TZ}" font-weight="700" fill="${c.pri}">${esc(cut(ST.title,HW,700,TZ,FR))}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(cut(ST.sub,HW,400,15,F2R))}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
  let H;
  // The Today line, left open where it would run through a label. Boxes are [x0,x1,y0,y1].
  const todayLine=(tx,y0,y1,boxes,attrs)=>{let y=y0,d="";boxes.filter(b=>tx>b[0]-4&&tx<b[1]+4).sort((a,b)=>a[2]-b[2]).forEach(b=>{if(b[2]>y)d+=`M${tx} ${y}V${Math.min(b[2],y1)}`;y=Math.max(y,b[3])});if(y<y1)d+=`M${tx} ${y}V${y1}`;return `<path d="${d}" fill="none" ${attrs}/>`};
@@ -432,11 +468,10 @@ function build(){
   body+=tk.map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${top-8}" y2="${H-36}" stroke="${c.tx}" opacity=".12"/><text x="${x(t[0])}" y="${top-14}" text-anchor="middle" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(t[1])}</text>`).join("");
   body+=ev.map((e,i)=>{const y=top+i*rh,x1=x(e.a),x2=e.b?x(e.b):x1,cy=y+rh/2;
    let sh=e.b?`<rect x="${x1}" y="${cy-10}" width="${Math.max(x2-x1,4)}" height="20" rx="4" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"/>`;
-   return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(e.l.slice(0,30))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
+   return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(cut(e.l,210,600,14,FR))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}">${e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa)}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
   if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">Today</text>`;
  }else if(ST.view==="lanes"){
   const LX=30,LB=46,L=LX+LB,R=W-30,top=head+26,x=d=>L+16+(d-min)/(max-min)*(R-L-32);
-  const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;while(t.length>1&&tw(t+"…",wt,sz,fam)>w)t=t.slice(0,-1).trimEnd();return t+"…"};
   const wrap=(t,w,sz)=>{const ln=[];t.split(/\s+/).forEach(q=>{const j=ln.length?ln[ln.length-1]+" "+q:q;if(ln.length&&tw(j,700,sz,FR)<=w)ln[ln.length-1]=j;else ln.push(q)});return ln};
   const on=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(q=>q<=.03928?q/12.92:((q+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];return l>.18?"#1B2A4A":"#FFFFFF"};
   // One lane per workstream, in the order they first appear in the event list; events without one go last.
@@ -515,15 +550,19 @@ function wsUI(){const on=ST.ws!=="0",l=on?wsList():[],el=$("wf");if(!on&&ST.view
  const b=(w,t)=>`<button type="button" data-w="${w===null?"all":"="+esc(w)}" aria-pressed="${WF===w}">${esc(t)} <i>${ST.rows.filter(r=>wsHit(r,w)).length}</i></button>`;
  el.innerHTML=l.length?b(null,"All workstreams")+l.map(w=>b(w,w)).join("")+(ST.rows.some(r=>wsHit(r,""))?b("","No workstream"):"")+(WF===null?"":"<small>Image and HTML downloads show this view only.</small>"):""}
 $("wf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.w;WF=v==="all"?null:v.slice(1);draw();const f=$("wf").querySelector('[aria-pressed="true"]');if(f)f.focus()});
-function draw(){wsUI();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+// Marks dates that can't be read, and end dates that come before their start.
+function dateMarks(){let bad=0,early=0;$("rows").querySelectorAll('[data-j="1"],[data-j="2"]').forEach(t=>{const r=ST.rows[+t.dataset.i];if(!r)return;const v=r[+t.dataset.j],d=pd(v),un=!!String(v).trim()&&!d,a=pd(r[1]),ea=t.dataset.j==="2"&&!!d&&!!a&&d<a;
+  if(un)bad++;if(ea)early++;t.classList.toggle("bad",un||ea);if(un||ea)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});
+ const m=[bad?bad+(bad===1?" date isn't":" dates aren't")+" readable. Use yyyy-mm-dd.":"",early?early+(early===1?" end date is":" end dates are")+" before the start, so only the start is shown.":""].filter(Boolean).join(" "),p=$("rmsg");p.hidden=!m;if(p.textContent!==m)p.textContent=m}
+function draw(){wsUI();dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
-function dt(i,j,v,ph,lab){const bad=v&&!pd(v);return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"${bad?' class="bad"':""}><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
+function dt(i,j,v,ph,lab){return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
 function rows(){const el=$("rows"),on=ST.ws!=="0";el.innerHTML="";el.classList.toggle("one",!on);$("rowh").classList.toggle("one",!on);$("clear").disabled=!ST.rows.length;
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
   // Fields go in the order they're shown, so Tab follows the layout.
   const name=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">`,
    dates=dt(i,1,r[1],"yyyy-mm-dd","Start")+`<i aria-hidden="true">–</i>`+dt(i,2,r[2],on?"End (optional)":"optional","End"),
-   status=`<select data-i="${i}" data-j="3" aria-label="Status">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select>`,
+   status=`<select data-i="${i}" data-j="3" aria-label="Status">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${esc(s||"Auto")}</option>`).join("")}</select>`,
    del=`<button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;
   d.innerHTML=on?name+status+del+`<div class="rd">${dates}<button type="button" class="fbtn" data-ws="${i}" aria-haspopup="dialog" aria-label="${wsLabel(r)}"><span>${wsText(r)}</span></button></div>`:name+`<div class="rd">${dates}</div>`+status+del;el.appendChild(d)})}
 const wsText=r=>rws(r).map(esc).join(", ")||"Add workstream";
@@ -549,19 +588,32 @@ function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n)
  const data=ST.rows.length?ST.rows:[["Example milestone",day(-14),"",st(0),["Operations"]],["Example phase",day(7),day(49),st(1),["Operations","Integrations"]],["Example launch",day(63),"",st(2),[]]];
  return "\ufeff"+[COLS.map(k=>k[0]),...data.map(r=>[...[0,1,2,3].map(i=>r[i]),(r[4]||[]).join(", ")])].map(r=>r.map(v=>q(String(v||"").replace(/\s+/g," "))).join(",")).join("\r\n")+"\r\n"}
 
-function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],lines=t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim()));const hm=lines.length?headerMap(lines[0]):null;
- const addCat=n=>{const k=ST.cats.find(k=>k.n.toLowerCase()===n.toLowerCase());if(k)return k.n;ST.cats.push({n,c:palette[ST.cats.length%palette.length],d:0});return n};
- if(hm)return lines.slice(1).map(cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":(cells[i]||"").trim()),da=pd(a),db=pd(b);return l&&da?[l,iso(da),db?iso(db):"",s&&!/^(auto|n\/a|none|-|—)$/i.test(s)?addCat(s):"",wsClean(w)]:null}).filter(Boolean);
- const skip=/^(auto|n\/a|none|-|—)$/i;
- return lines.map(cells=>{
+// Reads pasted rows without changing the timeline: the events, any new categories they need, and how many rows had no name or readable start date.
+function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
+ // One date like 25/12/2026 shows the whole paste puts the day first, unless another can only be month first.
+ const nums=lines.flat().map(x=>x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}\b/)).filter(Boolean),dayFirst=nums.some(m=>+m[1]>12)&&!nums.some(m=>+m[2]>12),rd=x=>pd(x,dayFirst);
+ const find=n=>[...ST.cats,...cats].find(k=>k.n.toLowerCase()===n.toLowerCase());
+ const addCat=n=>{const k=find(n);if(k)return k.n;cats.push({n,c:palette[(ST.cats.length+cats.length)%palette.length],d:0});return n};
+ const read=hm?cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":cells[i]||""),da=rd(a),db=rd(b);return l&&da?[l,iso(da),db?iso(db):"",s&&!skip.test(s)?addCat(s):"",wsClean(w)]:null}
+ :cells=>{
   // Five or more columns in the standard order: the fifth is the workstreams.
-  let ws=[];if(cells.length>4&&cells[0].trim()&&pd(cells[1])&&(!cells[2].trim()||pd(cells[2]))){ws=skip.test(cells[4].trim())?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
- const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(!x||/^(auto|n\/a|none|-|—)$/i.test(x))return;const k=ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
- if(!status&&txt[1]&&txt[1].length<30)status=addCat(txt[1]);
- return[txt[0]||"",dates[0]||"",dates[1]||"",status,ws]}).filter(r=>r[0]&&r[1])}
+  let ws=[];if(cells.length>4&&cells[0]&&rd(cells[1])&&(!cells[2]||rd(cells[2]))){ws=skip.test(cells[4])?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
+  const dates=[],txt=[];let status="";cells.forEach(x=>{if(!x||skip.test(x))return;const k=find(x),d=k?null:rd(x);if(k)status=k.n;else if(d)dates.push(iso(d));else txt.push(x)});
+  if(!txt[0]||!dates[0])return null;
+  if(!status&&txt[1]&&txt[1].length<30)status=addCat(txt[1]);
+  return[txt[0],dates[0],dates[1]||"",status,ws]};
+ const body=hm?lines.slice(1):lines,rows=body.map(read).filter(Boolean);
+ return{rows,cats,skipped:body.length-rows.length}}
 
-function catUI(){const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
-$("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.dataset.f==null)return;const k=ST.cats[i];if(t.dataset.f==="c")k.c=t.value;else if(t.dataset.f==="d")k.d=t.checked?1:0;else{const old=k.n;k.n=t.value;ST.rows.forEach(r=>{if(r[3]===old)r[3]=t.value});rows()}draw()});
+// While a category is being renamed, its events are remembered here, so passing through another name (or none) doesn't mix them up.
+let REN=null;
+function catUI(){REN=null;const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
+$("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.dataset.f==null)return;const k=ST.cats[i];if(t.dataset.f==="c")k.c=t.value;else if(t.dataset.f==="d")k.d=t.checked?1:0;else{if(!REN||REN.k!==k)REN={k,was:k.n,rows:ST.rows.filter(r=>r[3]===k.n)};renameCat(t.value)}draw()});
+function renameCat(n){REN.k.n=n;REN.rows.forEach(r=>{r[3]=n});rows()}
+// On leaving the field, an empty name or one already in use goes back to what it was.
+$("cats").addEventListener("focusout",e=>{const t=e.target;if(!REN||t.dataset.f!=="n"||ST.cats[+t.dataset.k]!==REN.k)return;const n=t.value.trim(),used=ST.cats.some(k=>k!==REN.k&&k.n.trim().toLowerCase()===n.toLowerCase()),to=!n||used?REN.was:n;
+ if(to!==REN.k.n){t.value=to;renameCat(to);draw()}
+ if(!n||used)note(used?`There's already a category called ${n}, so the name wasn't changed.`:"A category needs a name, so it wasn't changed.");REN=null});
 $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const n=ST.cats[+i].n;ST.cats.splice(+i,1);ST.rows.forEach(r=>{if(r[3]===n)r[3]=""});catUI();rows();draw()});
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
@@ -573,7 +625,7 @@ $("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1
 [["view","view"],["scale","scale"],["today","today"],["spread","spread"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw();if(k==="font"||k==="font2")keepBrand({[k==="font"?"primaryFont":"secondaryFont"]:ST[k]})}));
 Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw();keepBrand({[{pri:"brandColor",tx:"textColor",bg:"backgroundColor"}[k]]:e.target.value})}));
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
-$("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
+$("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()});
 let CAL=null;
 function closeCal(){if(CAL){CAL.remove();CAL=null}}
 function openCal(btn,tx,cb){closeCal();const sel=pd(tx.value),cur=sel||new Date();let y=cur.getFullYear(),m=cur.getMonth();
@@ -593,13 +645,18 @@ $("rng").addEventListener("change",e=>{const t=e.target,d=pd(t.value);if(t.datas
 $("rng").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const t=b.parentNode.querySelector("[data-r]");openCal(b,t,v=>{ST[t.dataset.r]=v})});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-ws]");if(b)openWs(b)});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;openCal(b,b.parentNode.querySelector("[data-j]"))});
-$("rows").addEventListener("change",e=>{const t=e.target;if(t.classList.contains("hid")){const tx=t.parentNode.querySelector("[data-j]");tx.value=t.value;tx.classList.remove("bad");ST.rows[+tx.dataset.i][+tx.dataset.j]=t.value;draw();return}if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
-$("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const r=parseText(t);if(r.length){e.preventDefault();WF=null;ST.rows=r;wsShow(r);wsTidy();catUI();rows();draw();note("Pasted "+r.length+" rows.")}});
+$("rows").addEventListener("change",e=>{const t=e.target;if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
+$("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const p=parseText(t);if(p.rows.length){e.preventDefault();takeRows(p,false)}});
 $("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;ST.rows.splice(+i,1);rows();draw()});
 $("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]]);rows();draw()};
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(pd(a[1])||0)-(pd(b[1])||0));rows();draw()};
 $("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;ST.rows=[];rows();draw()};
-const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}WF=null;ST.rows=app?ST.rows.concat(r):r;wsShow(r);wsTidy();catUI();rows();draw();note("Loaded "+r.length+" rows.")};
+// Adds pasted rows, or puts them in place of the current events after asking. The untouched example is replaced without asking.
+async function takeRows(p,app){const n=p.rows.length,s=p.skipped,left=s?` Skipped ${s} row${s===1?"":"s"} without a name or a readable start date.`:"";
+ if(!n){note("No rows found. Each row needs an event name and a date.");return}
+ if(!app&&!FRESH&&ST.rows.length&&!await askEvents(`Replace all events with ${n} pasted row${n===1?"":"s"}?`,"Replace all events")){note("Your events weren't changed. To keep them and add rows, use Import from a spreadsheet, then Add to events.");return}
+ WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left)}
+const doPaste=app=>takeRows(parseText($("paste").value),app);
 $("tpl").onclick=()=>save_(dlName("events","csv"),new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 // Pasted rows that name workstreams turn them on, so nothing pasted is hidden.
@@ -625,13 +682,7 @@ async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}c
  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
 // The logo is left out of keys: it would make them too long to paste. Project files keep it.
 const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify({...ST,logo:undefined}))));
-function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$/i;
- const rr=o.rows.filter(r=>Array.isArray(r)).map(r=>[0,1,2,3].map(i=>String(r[i]==null?"":r[i])).concat([Array.isArray(r[4])?r[4]:[]]));
- const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
- const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
- ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
- if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;if(["11","13","15","17"].includes(o.fz))ST.fz=o.fz;
- rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.c=c;ST.logo=okLogo(o.logo)?o.logo:undefined;sync();rows();draw()}
+function load(o){takeProject(o);WF=null;wsTidy();sync();rows();draw()}
 // A page dialog, because confirm() is blocked in some embedded views.
 function ask(h,t,yes){const d=$("rep");$("rep_h").textContent=h;$("rep_t").textContent=t;$("rep_y").textContent=yes;
  d.returnValue="";d.showModal();return new Promise(ok=>d.addEventListener("close",()=>ok(d.returnValue==="yes"),{once:true}))}

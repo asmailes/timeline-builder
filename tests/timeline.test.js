@@ -1,0 +1,164 @@
+// Browser tests for index.html. Needs Node 18+ and Playwright, which the site itself doesn't use:
+//   npm install --no-save playwright && npx playwright install chromium
+//   node --test tests/timeline.test.js
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
+const { chromium } = require("playwright");
+
+const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), URL_ = "http://timeline.test/";
+let browser;
+test.before(async () => { browser = await chromium.launch(); });
+test.after(() => browser.close());
+
+async function newTab(ctx) {
+  const p = await ctx.newPage();
+  p.errors = [];
+  p.on("pageerror", e => p.errors.push(e.message));
+  await p.route("**/*", r => r.request().url() === URL_ ? r.fulfill({ body: HTML, contentType: "text/html" }) : r.abort());
+  await p.goto(URL_, { waitUntil: "domcontentloaded" });
+  return p;
+}
+// Opens the tool, with `saved` already in the browser's storage if given.
+async function open(saved) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  if (saved !== undefined) await ctx.addInitScript(v => { if (!localStorage.getItem("seeded")) { localStorage.setItem("seeded", "1"); localStorage.setItem("tl-v2", v); } }, saved);
+  return newTab(ctx);
+}
+const statuses = p => p.evaluate(() => ST.rows.map(r => r[3]));
+const names = p => p.evaluate(() => ST.rows.map(r => r[0]));
+const edit = p => p.locator("#title").fill("My own plan"); // makes the example the visitor's own work
+const pasteInCell = (p, text) => p.evaluate(t => { const d = new DataTransfer(); d.setData("text", t); document.querySelector("#rows input").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, text);
+
+test("dates: reads real ones and rejects the rest", async () => {
+  const p = await open();
+  const want = {
+    "2026-01-12": "2026-01-12", "2026/1/5": "2026-01-05", "5/6/2026": "2026-05-06", "31/12/2026": "2026-12-31", "25.12.26": "2026-12-25",
+    "15 Jan 2026": "2026-01-15", "15-Jan-26": "2026-01-15", "Jan 15, 2026": "2026-01-15", "Mon, January 12th, 2026": "2026-01-12", "Sept 2026": "2026-09-01", "Jan-26": "2026-01-01",
+    "1/12/2026 9:00 AM": "2026-01-12", "2026-01-12T00:00:00Z": "2026-01-12", "46034": "2026-01-12", "2026": "2026-01-01",
+    "2026-02-31": null, "13/13/2026": null, "Phase 1": null, "Sprint 12": null, "Room 101": null, "Launch Mar 2026": null, "Jan 5": null, "TBC": null, "": null,
+  };
+  assert.deepEqual(await p.evaluate(l => Object.fromEntries(l.map(s => [s, pd(s) && iso(pd(s))])), Object.keys(want)), want);
+});
+
+test("category names can't run code, from a project key or a paste", async () => {
+  const p = await open(), bad = "X</option></select><img src=x onerror=\"window.PWN=1\">";
+  await p.evaluate(n => { $("key").value = "TL1:" + btoa(JSON.stringify({ rows: ST.rows, cats: [{ n, c: "#112233", d: 0 }] })); $("lk").click(); }, bad);
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.cats.length === 1);
+  await p.evaluate(n => { ST.rows = []; $("paste").value = "Event\tStart\tStatus\nA\t2026-01-01\tz" + n; $("pbtn").click(); }, bad);
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => ST.cats.length), 2);
+  assert.equal(await p.evaluate(() => window.PWN), undefined);
+});
+
+test("pasting over your own events asks first", async () => {
+  const p = await open();
+  await edit(p);
+  const before = await names(p);
+  await pasteInCell(p, "New A\t2026-05-01\t\tBrand new\nNew B\t2026-05-02");
+  await p.locator("#rep button", { hasText: "Cancel" }).click();
+  assert.deepEqual(await names(p), before);
+  assert.equal(await p.evaluate(() => ST.cats.length), 3, "a cancelled paste adds no categories");
+  await pasteInCell(p, "New A\t2026-05-01\nNew B\t2026-05-02");
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.rows.length === 2); // the dialog reports its answer just after it closes
+  assert.deepEqual(await names(p), ["New A", "New B"]);
+});
+
+test("the untouched example is replaced without asking", async () => {
+  const p = await open();
+  await pasteInCell(p, "New A\t2026-05-01\nNew B\t2026-05-02");
+  assert.deepEqual(await names(p), ["New A", "New B"]);
+});
+
+test("paste keeps numbered names, counts skipped rows and spots day-first dates", async () => {
+  const p = await open(), parse = t => p.evaluate(t => parseText(t), t);
+  let r = await parse("Phase 1\t2026-01-12\nSprint 12\t2026-02-01\t2026-02-14\tPlanned\tOps\nWaiting\tTBC");
+  assert.deepEqual(r.rows, [["Phase 1", "2026-01-12", "", "", []], ["Sprint 12", "2026-02-01", "2026-02-14", "Planned", ["Ops"]]]);
+  assert.equal(r.skipped, 1);
+  assert.deepEqual(r.cats, []);
+  r = await parse("Event\tStart\tEnd\nA\t05/06/2026\t25/06/2026");
+  assert.deepEqual(r.rows, [["A", "2026-06-05", "2026-06-25", "", []]]);
+  r = await parse("2026-03-01\tDone\tKickoff");
+  assert.deepEqual(r.rows, [["Kickoff", "2026-03-01", "", "Done", []]]);
+});
+
+test("the downloaded template pastes back unchanged", async () => {
+  const p = await open();
+  assert.ok(await p.evaluate(() => { const t = templateCsv().slice(1).split("\r\n").map(l => [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m => m[1] ?? m[2]).join("\t")).join("\n"); return JSON.stringify(parseText(t).rows) === JSON.stringify(ST.rows); }));
+});
+
+test("renaming a category never mixes its events with another's", async () => {
+  const p = await open(), f = p.locator("#cats input[data-f=n]").nth(1);
+  await p.evaluate(() => { ST.rows[0][3] = ""; rows(); draw(); });
+  const before = await statuses(p);
+  await f.fill("");
+  await f.pressSequentially("Done late");
+  await f.blur();
+  assert.deepEqual(await statuses(p), before.map(s => s === "Planned" ? "Done late" : s));
+  for (const n of ["Done", ""]) { await f.fill(n); await f.blur(); assert.equal(await f.inputValue(), "Done late"); }
+  assert.deepEqual(await statuses(p), before.map(s => s === "Planned" ? "Done late" : s));
+});
+
+test("a saved project opens with everything it had", async () => {
+  const p = await open();
+  assert.ok(await p.evaluate(() => {
+    ST.cats = Array.from({ length: 15 }, (_, i) => ({ n: "Cat " + (i + 1), c: "#0000" + (10 + i), d: i % 2 }));
+    ST.rows = [["A", "2026-01-01", "2026-02-01", "Cat 14", ["Ops", "Legal"]]];
+    const j = JSON.stringify(ST); load(JSON.parse(j)); return JSON.stringify(ST) === j;
+  }));
+});
+
+test("damaged saved data doesn't stop the tool", async () => {
+  for (const v of ["{", "{\"rows\":5}", "{\"rows\":[],\"cats\":null}", "{\"rows\":[null,[\"A\",\"2026-01-01\",{},5,\"x\"]],\"cats\":[null],\"c\":7}", "{\"rows\":[],\"c\":{}}"]) {
+    const p = await open(v);
+    assert.deepEqual(p.errors, [], v);
+    assert.equal(await p.locator("#stage svg").count(), 1, v);
+  }
+});
+
+test("saved work reopens as it was", async () => {
+  const p = await open();
+  await edit(p);
+  const before = await p.evaluate(() => JSON.stringify(ST));
+  await p.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await p.evaluate(() => JSON.stringify(ST)), before);
+  assert.equal(await p.locator("#tab2").isHidden(), true);
+});
+
+test("two tabs don't overwrite each other", async () => {
+  const a = await open(), stored = () => a.evaluate(() => JSON.parse(localStorage.getItem("tl-v2")).title);
+  const b = await newTab(a.context());
+  await a.locator("#title").fill("From A");
+  await b.waitForFunction(() => ST.title === "From A"); // b was still on the example, so it follows
+  await b.locator("#title").fill("From B");
+  await a.locator("#tab2").waitFor();
+  await a.locator("#sub").fill("Edited in A");
+  assert.equal(await stored(), "From B");
+  await a.locator("#t2k").click();
+  assert.equal(await stored(), "From A");
+  await b.locator("#t2u").click();
+  assert.equal(await b.locator("#sub").inputValue(), "Edited in A");
+  await b.locator("#title").fill("From B again");
+  assert.equal(await stored(), "From B again");
+});
+
+test("an end before the start is pointed out, and events due today aren't done yet", async () => {
+  const p = await open();
+  await p.evaluate(() => { ST.rows = [["A", "2026-05-01", "2026-04-01", "", []], ["B", iso(new Date()), "", "", []]]; rows(); draw(); });
+  assert.equal(await p.locator("#rows .bad").count(), 1);
+  assert.match(await p.locator("#rmsg").textContent(), /1 end date is before the start/);
+  assert.equal(await p.evaluate(() => CT(events().find(e => e.l === "B").s).n), "Planned");
+  await p.locator("#rows [data-j='2']").first().fill("2026-06-01");
+  assert.equal(await p.locator("#rmsg").isHidden(), true);
+});
+
+test("long titles and names stay inside the image, and every setting has a label", async () => {
+  const p = await open();
+  for (const view of ["line", "gantt", "lanes"]) {
+    const right = await p.evaluate(v => { ST.view = v; ST.title = "Regional distribution centre consolidation 🚚 ".repeat(6); ST.sub = ST.title.repeat(2); ST.rows[0][0] = "Regulatory approval submission deadline for the board"; rows(); draw(); return Math.max(...[...document.querySelectorAll("#stage svg > text")].slice(0, 2).map(t => { const b = t.getBBox(); return b.x + b.width; })); }, view);
+    assert.ok(right <= 1165, view + " " + right);
+  }
+  await p.evaluate(() => { ST.view = "gantt"; draw(); });
+  assert.match(await p.locator("#stage text", { hasText: "Regulatory" }).textContent(), /…$/);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("aside :is(input,select,textarea)")].filter(e => !e.hidden && !e.labels.length && !e.getAttribute("aria-label")).map(e => e.id)), []);
+});
