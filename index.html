@@ -529,7 +529,7 @@ $("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(pd(a[1])||0)-(pd(b[1])||0));rows();draw()};
 $("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;ST.rows=[];rows();draw()};
 const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}WF=null;ST.rows=app?ST.rows.concat(r):r;wsShow(r);wsTidy();catUI();rows();draw();note("Loaded "+r.length+" rows.")};
-$("tpl").onclick=()=>save_("timeline-template.csv",new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
+$("tpl").onclick=()=>save_(dlName("events","csv"),new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 // Pasted rows that name workstreams turn them on, so nothing pasted is hidden.
 function wsShow(l){if(l.some(r=>rws(r).length))ST.ws="1"}
@@ -538,6 +538,17 @@ function pnote(t){$("pmsg").textContent=t}
 
 function sized(){const s=build(),m=s.match(/viewBox="0 0 1200 (\d+)"/);return s.replace("<svg ",`<svg width="1200" height="${m?m[1]:600}" `)}
 function svgText(){return '<?xml version="1.0" encoding="UTF-8"?>\n'+sized()}
+// Download names, shared by all AxlePM tools: YYYY-MM-DD_name_type.ext, such as 2026-12-21_website-launch_swimlanes.png.
+// Needs nothing else on the page, so it can be copied into another tool as is. The date is the local day of saving; fallback is the name used when there is no title.
+function fileName(title,type,ext,fallback="untitled",when=new Date()){
+ const slug=v=>{const t=String(v||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").normalize("NFC").toLowerCase().replace(/['’]/g,"").replace(/[^\p{L}\p{M}\p{N}]+/gu,"-").replace(/^-+|-+$/g,""),c=[...t];
+  // Long titles are cut to 60 characters, at a word break where there is one.
+  if(c.length<=60)return t;const s=c.slice(0,60).join("");return c[60]==="-"?s:s.replace(/-[^-]*$/,"")};
+ const p=n=>String(n).padStart(2,"0"),day=when.getFullYear()+"-"+p(when.getMonth()+1)+"-"+p(when.getDate());
+ return [day,slug(title)||slug(fallback),slug(type)].filter(Boolean).join("_")+"."+ext}
+const VIEW_FILE={line:"milestone-line",gantt:"gantt",lanes:"swimlanes"};
+const dlName=(type,ext)=>fileName(ST.title,type,ext,"timeline");
+const picName=ext=>dlName(VIEW_FILE[ST.view]||"timeline",ext);
 async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}catch(e){}
  if(d){try{await d.save({filename:name,data:blob});note("Saved "+name);return}catch(e){note("Save cancelled or blocked.");return}}
  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
@@ -557,15 +568,15 @@ async function openProject(text,done,bad){let o=null;try{o=JSON.parse(text())}ca
  if(!o||!Array.isArray(o.rows)){pnote(bad);return}
  if(ST.rows.length&&!await askEvents("Replace your current timeline?","Replace timeline")){pnote("Your timeline wasn't changed.");return}
  try{load(o);pnote(done)}catch(x){pnote(bad)}}
-$("sv").onclick=()=>save_("timeline-project.json",new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
+$("sv").onclick=()=>save_(dlName("project","json"),new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
 $("op").onclick=()=>$("fi").click();
 $("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>openProject(()=>r.result,"Opened "+f.name,"That file isn't a timeline project.");r.readAsText(f);e.target.value=""};
 $("gk").onclick=async()=>{$("key").value=enc();$("key").select();let ok=false;try{await navigator.clipboard.writeText($("key").value);ok=true}catch(x){}pnote(ok?"Key copied to clipboard.":"Key ready: select the text and copy it.")};
 $("lk").onclick=()=>openProject(()=>decodeURIComponent(escape(atob($("key").value.trim().replace(/^TL1:/,"")))),"Project loaded from key.","That key isn't valid.");
-$("e_svg").onclick=()=>save_("timeline.svg",new Blob([svgText()],{type:"image/svg+xml"}));
-$("e_html").onclick=()=>save_("timeline.html",new Blob([`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ST.title)}</title><style>body{margin:0;background:${ST.c.bg}}svg{display:block;width:100%;height:auto;max-width:1400px;margin:0 auto}</style></head><body>${build()}</body></html>`],{type:"text/html"}));
+$("e_svg").onclick=()=>save_(picName("svg"),new Blob([svgText()],{type:"image/svg+xml"}));
+$("e_html").onclick=()=>save_(picName("html"),new Blob([`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ST.title)}</title><style>body{margin:0;background:${ST.c.bg}}svg{display:block;width:100%;height:auto;max-width:1400px;margin:0 auto}</style></head><body>${build()}</body></html>`],{type:"text/html"}));
 $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=m?+m[1]:600,img=new Image();
- img.onload=()=>{const cv=document.createElement("canvas");cv.width=2400;cv.height=h*2;const x=cv.getContext("2d");x.drawImage(img,0,0,2400,h*2);cv.toBlob(b=>b?save_("timeline.png",b):note("Could not create PNG."),"image/png")};
+ img.onload=()=>{const cv=document.createElement("canvas");cv.width=2400;cv.height=h*2;const x=cv.getContext("2d");x.drawImage(img,0,0,2400,h*2);cv.toBlob(b=>b?save_(picName("png"),b):note("Could not create PNG."),"image/png")};
  img.onerror=()=>note("Could not create PNG.");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)};
 
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
