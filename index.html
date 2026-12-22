@@ -310,7 +310,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFFFF","#F6F2EA"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
 const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",fz:"13",ws:"1",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
- rows:[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-03-06","Done",["Operations","Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Pilot launch","2026-06-15","","Planned",["Operations","Integrations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations"]],["Project close","2026-12-11","","Expected",["Operations"]]]};
+ rows:[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-02-27","Done",["Operations","Design"]],["Contract signed","2026-02-13","","Done",["Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Privacy review","2026-05-11","2026-06-05","Planned",["Legal"]],["Pilot launch","2026-06-22","","Planned",["Operations","Integrations"]],["Staff training","2026-08-03","2026-08-28","Planned",["Operations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations","Integrations"]],["Project close","2026-12-11","","Expected",["Operations"]]]};
 // The example's dates above are written for April 2026. EXAMPLE_NOW moves them to the current month, in whole weeks so weekdays and durations stay the same.
 // Workstreams on ("1") or off ("0"). Timelines saved before the switch existed start on if they use workstreams.
 function wsMode(o){return o.ws==="0"||o.ws==="1"?o.ws:o.view==="lanes"||o.rows.some(r=>Array.isArray(r)&&Array.isArray(r[4])&&r[4].length)?"1":"0"}
@@ -327,6 +327,8 @@ function takeProject(o){if(!o||!Array.isArray(o.rows))throw new Error("Not a tim
  for(const[k,l]of Object.entries({view:["line","gantt","lanes"],scale:["auto","year","month","week"],today:["0","1"],spread:["0","1"],fz:["11","13","15","17"]}))if(l.includes(o[k]))ST[k]=o[k];
  ST.rows=rr;ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.logo=okLogo(o.logo)?o.logo:undefined}
 const EXAMPLE_RAW=JSON.stringify(ST);
+// The example's events before December 2026. Early versions saved them on every visit; the check below uses this list to recognize those copies.
+const OLD_EXAMPLE_ROWS=[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-03-06","Done",["Operations","Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Pilot launch","2026-06-15","","Planned",["Operations","Integrations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations"]],["Project close","2026-12-11","","Expected",["Operations"]]];
 const EXAMPLE_NOW=(()=>{const n=new Date(),wk=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),1)-Date.UTC(2026,3,1))/6048e5);
  const mv=s=>s&&new Date(Date.parse(s)+wk*6048e5).toISOString().slice(0,10);
  const rows=JSON.parse(EXAMPLE_RAW).rows.map(r=>[r[0],mv(r[1]),mv(r[2]),...r.slice(3)]),ys=rows.flatMap(r=>[r[1],r[2]]).filter(Boolean).map(d=>d.slice(0,4)).sort(),a=ys[0],b=ys[ys.length-1];
@@ -338,14 +340,14 @@ try{SEEN=localStorage.getItem("tl-v2");if(SEEN)takeProject(JSON.parse(SEEN))}cat
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
  if(String(c.pri).toLowerCase()==="#112acf"&&String(c.alt).toLowerCase()==="#f0f0f0"){for(const k in c){const v=OLD[String(c[k]).toLowerCase()];if(v)c[k]=v}
   (ST.cats||[]).forEach(k=>{const v=OLD[String(k.c).toLowerCase()];if(v&&["Done","Planned","Expected"].includes(k.n))k.c=v})}}
-// Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy that still matches it (fonts aside) counts as untouched; anything else is the visitor's own. Rows are changed in place.
+// Only the untouched example gets current dates. Earlier versions saved it on every visit, so a saved copy that still matches the old example exactly (fonts aside) counts as untouched and gets the current one; anything else is the visitor's own.
 // True while the untouched example is on show, which is when saved branding is applied by itself.
 let FRESH=false;
 {let saved=null;try{saved=JSON.parse(localStorage.getItem("tl-v2")||"null")}catch(e){}
- const was=JSON.parse(EXAMPLE_RAW),now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
+ const was={...JSON.parse(EXAMPLE_RAW),rows:OLD_EXAMPLE_ROWS},now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
  // Columns added to the example after a copy was saved don't count as a difference.
  if(saved&&Array.isArray(saved.rows))for(const o of[was,now])o.rows=o.rows.map((r,i)=>Array.isArray(saved.rows[i])?r.slice(0,saved.rows[i].length):r);
- if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.sub=EXAMPLE_NOW.sub;EXAMPLE_NOW.rows.forEach((r,i)=>{ST.rows[i][1]=r[1];ST.rows[i][2]=r[2]})}}
+ if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.sub=EXAMPLE_NOW.sub;ST.rows=EXAMPLE_NOW.rows}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
 const save=()=>{if(!READY)return;FRESH=false;try{

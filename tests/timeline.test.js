@@ -125,6 +125,51 @@ test("saved work reopens as it was", async () => {
   assert.equal(await p.locator("#tab2").isHidden(), true);
 });
 
+// The example as versions before December 2026 saved it, without being asked.
+const OLD_EXAMPLE = { title: "Project timeline", sub: "Key milestones, 2026", rows: [["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-03-06","Done",["Operations","Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Pilot launch","2026-06-15","","Planned",["Operations","Integrations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations"]],["Project close","2026-12-11","","Expected",["Operations"]]] };
+const EXAMPLE_NAMES = ["Kickoff", "Discovery", "Contract signed", "Design sign-off", "Build phase", "Privacy review", "Pilot launch", "Staff training", "Full rollout", "Project close"];
+
+test("an untouched copy of the old example gets the current one", async () => {
+  const noWorkstreams = { ...OLD_EXAMPLE, rows: OLD_EXAMPLE.rows.map(r => r.slice(0, 4)) };
+  for (const v of [undefined, OLD_EXAMPLE, noWorkstreams]) {
+    const p = await open(v && JSON.stringify(v));
+    assert.deepEqual(await names(p), EXAMPLE_NAMES);
+    assert.equal(await p.evaluate(() => FRESH), true);
+    assert.deepEqual(p.errors, []);
+  }
+});
+
+test("an example someone changed is never replaced", async () => {
+  const change = f => { const o = JSON.parse(JSON.stringify(OLD_EXAMPLE)); f(o); return o; };
+  const own = [
+    change(o => { o.title = "My plan"; }), change(o => { o.rows[0][0] = "Start"; }), change(o => { o.rows[1][2] = "2026-03-07"; }), change(o => { o.rows[3][3] = "Done"; }),
+    change(o => { o.rows[2][4] = ["Legal"]; }), change(o => { o.rows.pop(); }), change(o => { o.rows.push(["Extra", "2026-12-20", "", "Expected", []]); }), change(o => { o.rows = []; }),
+  ];
+  for (const o of own) {
+    const p = await open(JSON.stringify(o));
+    assert.deepEqual(await p.evaluate(() => ({ title: ST.title, sub: ST.sub, rows: ST.rows })), o);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem("tl-v2"))), o, "the saved copy is left alone");
+  }
+});
+
+test("opening a file with the old example's events keeps them", async () => {
+  const p = await open();
+  await p.evaluate(o => load(o), OLD_EXAMPLE);
+  assert.deepEqual(await p.evaluate(() => ST.rows), OLD_EXAMPLE.rows);
+});
+
+test("the example's statuses fit today's date all month long", async () => {
+  for (const day of ["2026-12-01", "2026-12-31", "2027-02-01", "2027-02-28", "2027-05-31", "2027-08-01", "2028-02-29"]) {
+    const ctx = await browser.newContext();
+    await ctx.clock.setFixedTime(new Date(day + "T12:00:00"));
+    const p = await newTab(ctx);
+    for (const [n, start, end, status] of await p.evaluate(() => ST.rows)) {
+      if (status === "Done") assert.ok((end || start) < day, `${n} is done before ${day}`);
+      else assert.ok((end || start) > day, `${n} is not finished by ${day}`);
+    }
+  }
+});
+
 test("two tabs don't overwrite each other", async () => {
   const a = await open(), stored = () => a.evaluate(() => JSON.parse(localStorage.getItem("tl-v2")).title);
   const b = await newTab(a.context());
