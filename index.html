@@ -50,7 +50,6 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .fpop .fi:hover,.fpop .fi:focus-visible{background:var(--soft)}
 .fpop .fi[aria-selected=true]{background:var(--soft);color:var(--ac);font-weight:600}
 .fpop .fi small{color:var(--mu);font-size:11px;font-family:system-ui,sans-serif;font-weight:400}.fsel input{margin-top:6px}
-.r2{grid-column:1/-1;display:none;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;margin:0 27px 6px 0;font-size:11.5px;color:var(--mu)}#rows.teams .r2{display:grid}
 .row.h{font-size:11.5px;color:var(--mu);font-weight:500;margin-bottom:6px}
 .dt{position:relative;display:block}.dt input:not([type=date]){padding-right:24px}
 .cal{position:absolute;right:3px;top:calc(50% - 11px);width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);display:grid;place-items:center;border-radius:5px}.cal:hover{background:var(--soft);color:var(--ac);border:0}
@@ -75,6 +74,13 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 .cap{margin-top:20px;max-width:70ch}
 #msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
 @media(max-width:900px){body{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
+.r2{grid-column:1/-1;display:flex;gap:5px;margin-bottom:6px}
+.r2 .fbtn{flex:1;min-width:0;padding:3px 9px;font-size:12px;border-radius:5px}.r2 .fbtn span{color:var(--mu)}.r2 .fbtn span b{color:var(--tx);font-weight:500}
+.wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
+.wpop form{display:flex;gap:6px;padding:6px 4px 2px}.wpop form input{flex:1}
+.wf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 16px}.wf[hidden]{display:none}
+.wf button{border-radius:999px;padding:4px 13px;font-size:12.5px}.wf button i{font-style:normal;opacity:.7;margin-left:4px}.wf small{color:var(--mu);font-size:12px;margin-left:4px}
+.wf button[aria-pressed=true]{background:#F2B04A;border-color:#F2B04A;color:#1B2A4A}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* AxlePM shared header */
 body{grid-template-rows:auto minmax(0,1fr) auto}
@@ -173,10 +179,12 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 <div id="cats" style="margin-top:8px"></div>
 <div class="bar"><button id="addcat">Add category</button></div></div></details>
 <details class="sec" open><summary>Events</summary><div class="sb"><div class="row h"><span>Event</span><span>Start</span><span>End (optional)</span><span>Status</span><span></span></div>
-<div id="rows"></div><datalist id="teams"></datalist>
+<div id="rows"></div>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
-<label>Paste from Excel or a table (replaces the list). Columns can be in any order: event, start date, end date, status, team. Include a header row to match columns by name.</label>
-<textarea id="paste" placeholder="Event&#9;Start&#9;End&#9;Status&#9;Team&#10;Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Design&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Engineering"></textarea>
+<p class="s" style="margin-top:12px">Starting from a spreadsheet? Fill in the template in Excel or Google Sheets, then copy it all, headings included, and paste it below.</p>
+<div class="bar"><button type="button" id="tpl">Download template</button></div>
+<label>Paste from Excel or a table (replaces the list). Use the order event, start date, end date, status, workstreams, or include the headings to use any order. Separate several workstreams with commas.</label>
+<textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Operations&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Integrations, Legal"></textarea>
 <div class="bar"><button id="pbtn">Replace with pasted rows</button><button id="pabtn">Append</button></div></div></details>
 <details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
 <p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
@@ -198,6 +206,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 </aside>
 <main>
 <div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button><button type="button" data-view="lanes">Swimlanes</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option><option value="lanes">Swimlanes</option></select><div class="exp"><button class="p" id="e_png">Download PNG</button><button id="e_svg">Download SVG</button><button id="e_html">Download HTML</button></div></div>
+<div class="wf" id="wf" role="group" aria-label="Filter by workstream" hidden></div>
 <div id="stage"></div>
 <p class="s cap">PNG drops straight into PowerPoint. In PowerPoint, an SVG can be converted to editable shapes (right-click, then Convert to Shape). Custom fonts show only where they are installed.</p>
 <div id="msg" role="status"></div>
@@ -227,9 +236,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFFFF","#F6F2EA"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
 const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
- // Row columns: event, start, end, status, workstreams (a list, kept for project files that have them), team.
- rows:[["Kickoff","2026-01-12","","Done",[],"Project office"],["Discovery","2026-01-19","2026-03-06","Done",[],"Design"],["Design sign-off","2026-03-20","","Done",[],"Design"],["Build phase","2026-03-23","2026-07-31","Planned",[],"Engineering"],["Pilot launch","2026-06-15","","Planned",[],"Engineering"],["Full rollout","2026-09-14","2026-10-30","Expected",[],"Operations"],["Project close","2026-12-11","","Expected",[],"Project office"]]};
-const TEAM=5;
+ rows:[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-03-06","Done",["Operations","Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Pilot launch","2026-06-15","","Planned",["Operations","Integrations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations"]],["Project close","2026-12-11","","Expected",["Operations"]]]};
 try{const s=JSON.parse(localStorage.getItem("tl-v2")||"null");if(s&&s.rows)Object.assign(ST,s)}catch(e){}
 // Saved timelines still on the old default colors move to the AxlePM defaults; any color someone picked is kept.
 {const OLD={"#112acf":"#1B2A4A","#008820":"#F2B04A","#199eff":"#96590A","#6b6b6b":"#5A6478","#f0f0f0":"#F6F2EA"},c=ST.c||{};
@@ -250,7 +257,17 @@ const fs=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const CT=i=>ST.cats[i]||ST.cats[0]||{n:"",c:"#888888",d:0};
 function stat(v,start,end){v=(v||"").trim().toLowerCase();const n=ST.cats.length;if(!n)return 0;if(v){let i=ST.cats.findIndex(k=>k.n.toLowerCase()===v);if(i<0)i=ST.cats.findIndex(k=>{const m=k.n.toLowerCase();return v.length>=3&&m.length>=3&&(m.startsWith(v)||v.startsWith(m))});if(i>=0)return i}return Math.min((end||start)<=new Date()?0:1,n-1)}
 
-function events(){return ST.rows.map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b),tm:String(r[TEAM]||"").trim()}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
+// Workstreams: row[4] is a list of names, the same shape the client portal uses, so project files move between the two. Rows saved before this have no row[4].
+const rws=r=>Array.isArray(r[4])?r[4]:[];
+function wsList(){const m=new Map();ST.rows.forEach(r=>rws(r).forEach(n=>{const k=n.toLowerCase();if(!m.has(k))m.set(k,n)}));return [...m.values()]}
+// Turns a list, or a "Legal, Operations" cell, into clean names, reusing the spelling already on the timeline.
+function wsClean(v){const m=new Map(wsList().map(n=>[n.toLowerCase(),n])),out=[];(Array.isArray(v)?v:String(v||"").split(/[,;]/)).forEach(n=>{if(typeof n!=="string")return;n=n.trim();if(!n)return;n=m.get(n.toLowerCase())||n;if(!out.some(o=>o.toLowerCase()===n.toLowerCase()))out.push(n)});return out}
+// One spelling per workstream across all rows (first one wins); run after rows are pasted or loaded.
+function wsTidy(){ST.rows.forEach(r=>{r[4]=wsClean(r[4])})}
+// Filter: null shows everything, "" shows events with no workstream. Not saved, so a reopened timeline is always complete.
+let WF=null;
+const wsHit=(r,w)=>w===null||(w===""?!rws(r).length:rws(r).includes(w));
+function events(){return ST.rows.filter(r=>wsHit(r,WF)).map(r=>{const a=pd(r[1]);if(!a||!r[0])return null;let b=pd(r[2]);if(b&&b<=a)b=null;return{l:r[0],a,b,s:stat(r[3],a,b),w:rws(r)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
 
 function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")u=days>1000?"year":days>100?"month":"week";const t=[];
  if(u==="year"){const st=Math.max(1,Math.ceil(days/365/12));for(let y=min.getFullYear()+(min.getMonth()||min.getDate()>1?1:0);new Date(y,0,1)<=max;y+=st)t.push([new Date(y,0,1),""+y])}
@@ -264,7 +281,7 @@ function build(){
  const col=s=>CT(s).c,D=s=>CT(s).d;
  const halo=(t,w,a)=>`<g ${a} aria-hidden="true" stroke="${c.bg}" stroke-width="${w}" stroke-linejoin="round">${t.replace(/fill="[^"]*"/g,`fill="${c.bg}"`).replace(/ opacity="[^"]*"/g,"")}</g><g ${a}>${t}</g>`;
  const ARR=(e,x1,x2,cy,h)=>{const st=`fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" stroke-linejoin="round"`;return (e.cr?`<path d="M${x2-1} ${cy-h}L${x2+15} ${cy}L${x2-1} ${cy+h}Z" ${st}/>`:"")+(e.cl?`<path d="M${x1+1} ${cy-h}L${x1-15} ${cy}L${x1+1} ${cy+h}Z" ${st}/>`:"")};
- if(!ev0.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">Add events with valid dates to see your timeline</text></svg>`;
+ if(!ev0.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">${WF===null?"Add events with valid dates to see your timeline":"No events with valid dates in this workstream"}</text></svg>`;
  let amin=ev0[0].a,amax=new Date(ev0.reduce((m,e)=>Math.max(m,+(e.b||e.a)),0));
  const pad=Math.max((amax-amin)*.04,864e5*3);amin=new Date(+amin-pad);amax=new Date(+amax+pad);
  let min=pd(ST.rs)||amin,max=pd(ST.re)||amax;if(!(max>min)){min=amin;max=amax}
@@ -288,12 +305,11 @@ function build(){
   const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;while(t.length>1&&tw(t+"…",wt,sz,fam)>w)t=t.slice(0,-1).trimEnd();return t+"…"};
   const wrap=(t,w,sz)=>{const ln=[];t.split(/\s+/).forEach(q=>{const j=ln.length?ln[ln.length-1]+" "+q:q;if(ln.length&&tw(j,700,sz,FR)<=w)ln[ln.length-1]=j;else ln.push(q)});return ln};
   const on=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(q=>q<=.03928?q/12.92:((q+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];return l>.18?"#1B2A4A":"#FFFFFF"};
-  // Lanes follow the order teams first appear in the event list; events without a team go last.
-  const key=t=>t.toLowerCase(),lanes=new Map();
-  ST.rows.map(r=>String(r[TEAM]||"").trim()).filter(Boolean).concat("").forEach(t=>{if(!lanes.has(key(t)))lanes.set(key(t),{n:t||"No team",ev:[]})});
-  ev.forEach(e=>lanes.get(key(e.tm)).ev.push(e));
+  // One lane per workstream, in the order they first appear in the event list; events without one go last.
+  // An event in several workstreams is drawn in each of their lanes. The filter leaves only its own lane.
+  const lanes=(WF===null?[...wsList(),""]:[WF]).map(w=>({n:w||"No workstream",ev:ev.filter(e=>w?e.w.includes(w):!e.w.length)}));
   // Overlapping events stack in rows inside their lane. BH is the height of a block.
-  const pack=BH=>{let y=top;const out=[...lanes.values()].filter(l=>l.ev.length).map(l=>{
+  const pack=BH=>{let y=top;const out=lanes.filter(l=>l.ev.length).map(l=>{
    const sub=[],items=l.ev.map(e=>{
     const x1=x(e.a),x2=e.b?Math.max(x(e.b),x1+4):x1,s0=e.b?x1-(e.cl?15:0):x1-11,s1=e.b?x2+(e.cr?15:0):x1+11,dt=e.ob?fs(e.oa)+" – "+fd(e.ob):fd(e.oa);
     // The name and dates go inside a block that has room for them, otherwise beside the shape, on whichever side fits.
@@ -352,30 +368,46 @@ function build(){
  body+=legend(WIDE?94:HT?40:28);
  return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+`</svg>`}
 
-function draw(){$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+function wsUI(){const l=wsList(),el=$("wf");if(WF!==null&&!(l.length&&ST.rows.some(r=>wsHit(r,WF))))WF=null;el.hidden=!l.length;
+ const b=(w,t)=>`<button type="button" data-w="${w===null?"all":"="+esc(w)}" aria-pressed="${WF===w}">${esc(t)} <i>${ST.rows.filter(r=>wsHit(r,w)).length}</i></button>`;
+ el.innerHTML=l.length?b(null,"All workstreams")+l.map(w=>b(w,w)).join("")+(ST.rows.some(r=>wsHit(r,""))?b("","No workstream"):"")+(WF===null?"":"<small>Image and HTML downloads show this view only.</small>"):""}
+$("wf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.w;WF=v==="all"?null:v.slice(1);draw();const f=$("wf").querySelector('[aria-pressed="true"]');if(f)f.focus()});
+function draw(){wsUI();$("stage").innerHTML=build();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){const bad=v&&!pd(v);return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"${bad?' class="bad"':""}><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
 function rows(){const el=$("rows");el.innerHTML="";
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
-  d.innerHTML=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">${dt(i,1,r[1],"yyyy-mm-dd","Start")}${dt(i,2,r[2],"optional","End")}<select data-i="${i}" data-j="3">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete row">✕</button><label class="r2"><span>Team</span><input data-i="${i}" data-j="${TEAM}" value="${esc(r[TEAM]||"")}" list="teams" placeholder="No team"></label>`;el.appendChild(d)});teamUI()}
-const hasTeams=()=>ST.rows.some(r=>String(r[TEAM]||"").trim());
-// The Team field shows in the swimlane view, and in the other views once any event has a team.
-function teamUI(){$("rows").classList.toggle("teams",ST.view==="lanes"||hasTeams());teamList()}
-function teamList(){$("teams").innerHTML=[...new Set(ST.rows.map(r=>String(r[TEAM]||"").trim()).filter(Boolean))].map(t=>`<option value="${esc(t)}"></option>`).join("")}
+  d.innerHTML=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">${dt(i,1,r[1],"yyyy-mm-dd","Start")}${dt(i,2,r[2],"optional","End")}<select data-i="${i}" data-j="3">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${s||"Auto"}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete row">✕</button><div class="r2"><button type="button" class="fbtn" data-ws="${i}" aria-haspopup="dialog" aria-label="Workstreams for ${esc(r[0])}"><span>${wsText(r)}</span></button></div>`;el.appendChild(d)})}
+const wsText=r=>"Workstreams: "+(rws(r).length?"<b>"+rws(r).map(esc).join(", ")+"</b>":"none");
+let WP=null;
+function closeWs(){if(WP){WP.remove();WP=null}}
+function openWs(btn){closeWs();const row=ST.rows[+btn.dataset.ws],el=document.createElement("div");el.className="cal-pop fpop wpop";el.setAttribute("role","dialog");el.setAttribute("aria-label","Workstreams");WP=el;let names=wsList();
+ const paint=()=>{el.innerHTML=names.map((n,i)=>`<label><input type="checkbox" data-n="${i}"${rws(row).includes(n)?" checked":""}> ${esc(n)}</label>`).join("")+`<form><input placeholder="New workstream" aria-label="New workstream"><button>Add</button></form>`};
+ const done=()=>{btn.firstElementChild.innerHTML=wsText(row);draw()};
+ paint();document.body.appendChild(el);const q=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(q.left,innerWidth-el.offsetWidth-8))+"px";el.style.top=(q.bottom+4+el.offsetHeight>innerHeight-8?Math.max(8,q.top-el.offsetHeight-4):q.bottom+4)+"px";
+ el.onchange=e=>{const i=e.target.dataset.n;if(i==null)return;const n=names[+i];row[4]=e.target.checked?rws(row).concat(n):rws(row).filter(x=>x!==n);done()};
+ el.onsubmit=e=>{e.preventDefault();const add=wsClean(el.querySelector("form input").value).map(n=>names.find(x=>x.toLowerCase()===n.toLowerCase())||n);if(!add.length)return;row[4]=[...new Set(rws(row).concat(add))];names=[...new Set(names.concat(add))];paint();done();el.querySelector("form input").focus()};
+ el.onkeydown=e=>{if(e.key==="Escape"){closeWs();btn.focus()}};
+ el.querySelector("input").focus()}
+document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target))closeWs()});
 
-// Spreadsheet columns: heading, then the headings recognized when a pasted table includes its header row.
-const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Team (optional)",/^(team|team name|swimlane|lane)( \(optional\))?$/i]];
+// Spreadsheet columns: template heading, then the headings recognized when a pasted table includes its header row.
+const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
 // Column position for each COLS entry if this row is a header (it must name the event and start columns), else null.
 function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));return m[0]>=0&&m[1]>=0?m:null}
+function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},st=i=>(ST.cats[Math.min(i,ST.cats.length-1)]||{n:""}).n,q=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ return "\ufeff"+[COLS.map(k=>k[0]),["Example milestone",day(-14),"",st(0),"Operations"],["Example phase",day(7),day(49),st(1),"Operations, Integrations"],["Example launch",day(63),"",st(2),""]].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"}
 
 function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],lines=t.split(/\r?\n/).map(l=>l.split("\t")).filter(c=>c.some(x=>x.trim()));const hm=lines.length?headerMap(lines[0]):null;
- const blank=x=>!x||/^(auto|n\/a|none|-|—)$/i.test(x),addCat=n=>{const k=ST.cats.find(k=>k.n.toLowerCase()===n.toLowerCase());if(k)return k.n;ST.cats.push({n,c:palette[ST.cats.length%palette.length],d:0});return n};
- if(hm)return lines.slice(1).map(cells=>{const[l,a,b,s,tm]=hm.map(i=>i<0?"":(cells[i]||"").trim()),da=pd(a),db=pd(b);return l&&da?[l,iso(da),db?iso(db):"",blank(s)?"":addCat(s),[],blank(tm)?"":tm]:null}).filter(Boolean);
+ const addCat=n=>{const k=ST.cats.find(k=>k.n.toLowerCase()===n.toLowerCase());if(k)return k.n;ST.cats.push({n,c:palette[ST.cats.length%palette.length],d:0});return n};
+ if(hm)return lines.slice(1).map(cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":(cells[i]||"").trim()),da=pd(a),db=pd(b);return l&&da?[l,iso(da),db?iso(db):"",s&&!/^(auto|n\/a|none|-|—)$/i.test(s)?addCat(s):"",wsClean(w)]:null}).filter(Boolean);
+ const skip=/^(auto|n\/a|none|-|—)$/i;
  return lines.map(cells=>{
- const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(blank(x))return;const k=!status&&ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
- // Text after the event name is the status, unless a known status was already found; the next text is the team.
- const name=txt.shift()||"";if(!status&&txt[0]&&txt[0].length<30)status=addCat(txt.shift());
- return[name,dates[0]||"",dates[1]||"",status,[],txt[0]||""]}).filter(r=>r[0]&&r[1])}
+  // Five or more columns in the standard order: the fifth is the workstreams.
+  let ws=[];if(cells.length>4&&cells[0].trim()&&pd(cells[1])&&(!cells[2].trim()||pd(cells[2]))){ws=skip.test(cells[4].trim())?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
+ const dates=[],txt=[];let status="";cells.forEach(x=>{x=x.trim();if(!x||/^(auto|n\/a|none|-|—)$/i.test(x))return;const k=ST.cats.find(k=>k.n.toLowerCase()===x.toLowerCase());if(k){status=k.n;return}const d=pd(x);if(d&&/\d/.test(x))dates.push(iso(d));else txt.push(x)});
+ if(!status&&txt[1]&&txt[1].length<30)status=addCat(txt[1]);
+ return[txt[0]||"",dates[0]||"",dates[1]||"",status,ws]}).filter(r=>r[0]&&r[1])}
 
 function catUI(){const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
 $("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.dataset.f==null)return;const k=ST.cats[i];if(t.dataset.f==="c")k.c=t.value;else if(t.dataset.f==="d")k.d=t.checked?1:0;else{const old=k.n;k.n=t.value;ST.rows.forEach(r=>{if(r[3]===old)r[3]=t.value});rows()}draw()});
@@ -389,7 +421,7 @@ $("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1
 [["view","view"],["scale","scale"],["today","today"],["spread","spread"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw()}));
 Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw()}));
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
-$("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;if(+t.dataset.j===TEAM)setTimeout(teamList);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
+$("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;ST.rows[+t.dataset.i][+t.dataset.j]=t.value;if(t.dataset.j==="1"||t.dataset.j==="2")t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
 let CAL=null;
 function closeCal(){if(CAL){CAL.remove();CAL=null}}
 function openCal(btn,tx,cb){closeCal();const sel=pd(tx.value),cur=sel||new Date();let y=cur.getFullYear(),m=cur.getMonth();
@@ -407,14 +439,16 @@ $("fit").onclick=()=>{ST.rs="";ST.re="";document.querySelectorAll("[data-r]").fo
 $("rng").addEventListener("input",e=>{const t=e.target;if(!t.dataset.r)return;ST[t.dataset.r]=t.value;t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
 $("rng").addEventListener("change",e=>{const t=e.target,d=pd(t.value);if(t.dataset.r&&d){t.value=iso(d);ST[t.dataset.r]=t.value;draw()}});
 $("rng").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const t=b.parentNode.querySelector("[data-r]");openCal(b,t,v=>{ST[t.dataset.r]=v})});
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-ws]");if(b)openWs(b)});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;openCal(b,b.parentNode.querySelector("[data-j]"))});
 $("rows").addEventListener("change",e=>{const t=e.target;if(t.classList.contains("hid")){const tx=t.parentNode.querySelector("[data-j]");tx.value=t.value;tx.classList.remove("bad");ST.rows[+tx.dataset.i][+tx.dataset.j]=t.value;draw();return}if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
-$("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const r=parseText(t);if(r.length){e.preventDefault();ST.rows=r;catUI();rows();draw();note("Pasted "+r.length+" rows.")}});
+$("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const r=parseText(t);if(r.length){e.preventDefault();WF=null;ST.rows=r;wsTidy();catUI();rows();draw();note("Pasted "+r.length+" rows.")}});
 $("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;ST.rows.splice(+i,1);rows();draw()});
-$("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",[],""]);rows();draw()};
+$("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]]);rows();draw()};
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(pd(a[1])||0)-(pd(b[1])||0));rows();draw()};
 $("clear").onclick=()=>{ST.rows=[];rows();draw()};
-const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}ST.rows=app?ST.rows.concat(r):r;catUI();rows();draw();note("Loaded "+r.length+" rows.")};
+const doPaste=app=>{const r=parseText($("paste").value);if(!r.length){note("No rows found. Each row needs an event name and a date.");return}WF=null;ST.rows=app?ST.rows.concat(r):r;wsTidy();catUI();rows();draw();note("Loaded "+r.length+" rows.")};
+$("tpl").onclick=()=>save_("timeline-template.csv",new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 function note(t){$("msg").textContent=t}
 
@@ -425,12 +459,12 @@ async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}c
  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
 const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify(ST))));
 function load(o){if(!o||!Array.isArray(o.rows))throw 0;const hex=/^#[0-9a-f]{6}$/i;
- const rr=o.rows.filter(r=>Array.isArray(r)).map(r=>[0,1,2,3,4,TEAM].map(i=>i===4?(Array.isArray(r[4])?r[4].map(String):[]):String(r[i]==null?"":r[i])));
+ const rr=o.rows.filter(r=>Array.isArray(r)).map(r=>[0,1,2,3].map(i=>String(r[i]==null?"":r[i])).concat([Array.isArray(r[4])?r[4]:[]]));
  const cats=Array.isArray(o.cats)?o.cats.filter(k=>k&&k.n).slice(0,12).map(k=>({n:String(k.n),c:hex.test(k.c)?k.c:"#888888",d:k.d?1:0})):[];
  const c=Object.assign({},ST.c);if(o.c)for(const k in c){if(hex.test(o.c[k]))c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
  if(["line","gantt","lanes"].includes(o.view))ST.view=o.view;if(["auto","year","month","week"].includes(o.scale))ST.scale=o.scale;if(o.today==="0"||o.today==="1")ST.today=o.today;if(o.spread==="0"||o.spread==="1")ST.spread=o.spread;
- rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});ST.rows=rr;if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
+ rr.forEach(r=>{if(/^auto$/i.test(r[3]))r[3]=""});WF=null;ST.rows=rr;wsTidy();if(cats.length)ST.cats=cats;ST.c=c;sync();rows();draw()}
 $("sv").onclick=()=>save_("timeline-project.json",new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
 $("op").onclick=()=>$("fi").click();
 $("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{load(JSON.parse(r.result));note("Opened "+f.name)}catch(x){note("That file isn't a timeline project.")}};r.readAsText(f);e.target.value=""};
@@ -443,7 +477,7 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
  img.onerror=()=>note("Could not create PNG.");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)};
 
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();teamUI();draw();note(ST.view==="lanes"&&!hasTeams()?"Give each event a team in the Events list to split the timeline into lanes.":"")});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw();note(ST.view==="lanes"&&!wsList().length?"Give your events workstreams in the Events list to split the timeline into lanes.":"")});
 sync();rows();draw();
 </script><script>
 {
