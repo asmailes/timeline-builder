@@ -419,7 +419,7 @@ test("footer: one line, every link reachable, nothing covering it", async () => 
       const r = a.getBoundingClientRect(), y = r.top + r.height / 2;
       return { name: a.textContent, y, hit: a.contains(document.elementFromPoint(r.left + r.width / 2, y)) };
     }));
-    assert.equal(links.length, 5);
+    assert.equal(links.length, 6);
     for (const l of links) {
       assert.ok(l.hit, `${l.name} is covered or off screen at ${width}px`);
       assert.ok(Math.abs(l.y - links[0].y) < 4, `${l.name} is on another line at ${width}px`);
