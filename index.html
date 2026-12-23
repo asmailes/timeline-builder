@@ -11,7 +11,7 @@
 :root[data-theme="dark"]{--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:500px 1fr;min-height:100vh}
-aside{background:var(--pn);border-right:1px solid var(--bd);padding:26px 26px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
+aside{background:var(--pn);border-right:1px solid var(--bd);padding:24px 24px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
 main{padding:24px 32px 40px;min-width:0;background:radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg)}
 h1{font:700 26px/1.05 "Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.025em;margin:0 0 6px}
 p.s{margin:0;color:var(--mu);font-size:12.5px}
@@ -81,10 +81,12 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .bsv{margin-top:14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.bsv .bar{margin-top:8px}
 textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .tb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.seg{display:inline-flex;padding:3px;background:var(--seg);border-radius:9px;gap:2px}
-.seg button{border:0;background:none;padding:6px 16px;border-radius:6px;color:var(--mu)}
+/* The view switch: the same in every AxlePM tool (ViewSwitch in the token sheet) */
+.seg{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;background:var(--pn);border:1px solid var(--bd);border-radius:999px;gap:2px}
+.seg button{flex:none;height:34px;min-height:0;border:0;background:none;padding:0 14px;border-radius:999px;color:var(--mu);font-size:14px;font-weight:500;line-height:20px;white-space:nowrap}
+@media(max-width:640px){.seg button{padding:0 10px}}
 .seg button:hover{background:none;color:var(--tx)}
-.seg button[aria-pressed=true]{background:var(--pn);color:var(--tx);box-shadow:0 1px 2px rgba(15,21,48,.18)}
+.seg button[aria-pressed=true]{background:#F2B04A;color:#1B2A4A}
 #stage{background:#fff;border:1px solid var(--bd);border-radius:3px;overflow:auto;box-shadow:var(--sheet)}
 #stage svg{display:block;width:100%;height:auto;min-width:760px}
 p.cap{margin-top:20px;max-width:70ch}
@@ -136,9 +138,6 @@ aside{top:52px!important;max-height:calc(100vh - 52px)!important}
 body,.axh,.axbm,.axtip kbd{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
 h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em}
 .bar button,.pick button,.axbm,button.p{border-radius:999px;padding-left:16px;padding-right:16px}
-.seg{border-radius:999px;background:var(--seg,var(--soft))}
-.seg button{border-radius:999px}
-.seg button[aria-pressed=true]{background:#F2B04A;color:#1B2A4A;box-shadow:none}
 .axn a{border-radius:999px}
 summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}
 
@@ -154,7 +153,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 .proj .bar{margin-top:14px}
 /* The tool's name with the File menu beside it, in the same place in every tool. */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.top h1{margin:0}
-.fm{position:relative}.fm>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500}
+.fm{position:relative}.fm>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500}.fm>button:not(.p){border-color:light-dark(#8a8470,#5d6b88)}
 .fm>button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg)}
 .fm [role=menu]{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(272px,calc(100vw - 32px));padding:6px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35)}.fm [hidden]{display:none}
 .fm [role=menuitem]{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:6px;background:none;text-align:left;white-space:normal;font-size:14px;font-weight:500}.fm [role=menuitem]:is(:hover,:focus-visible){background:var(--soft)}
