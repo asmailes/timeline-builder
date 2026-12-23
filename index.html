@@ -371,7 +371,7 @@ let ACCT=null,LINKED=false;
 const save=()=>{if(!READY)return;FRESH=false;try{
  // Another tab's work is never overwritten without asking.
  const cur=localStorage.getItem("tl-v2");if(cur!==null&&cur!==SEEN){$("tab2").hidden=false;$("auto").hidden=true;return}
- const t=JSON.stringify(ST);localStorage.setItem("tl-v2",t);SEEN=t;$("tab2").hidden=true;autoNote(true);if(ACCT)ACCT.changed()}catch(e){autoNote(false)}};
+ const t=JSON.stringify(ST);localStorage.setItem("tl-v2",t);SEEN=t;$("tab2").hidden=true;autoNote(true);if(ACCT)ACCT.changed();return true}catch(e){autoNote(false);if(ACCT)ACCT.changed(false);return false}};
 function useSaved(){const t=localStorage.getItem("tl-v2");READY=false;try{load(JSON.parse(t));SEEN=t;FRESH=false;$("tab2").hidden=true;autoNote(true);if(ACCT)ACCT.relink()}catch(e){note("The other tab's version couldn't be opened.")}finally{READY=true}}
 $("t2u").onclick=useSaved;
 $("t2k").onclick=()=>{try{SEEN=localStorage.getItem("tl-v2")}catch(e){}if(ACCT)ACCT.keepMine();save()};
@@ -813,7 +813,7 @@ sync();rows();draw();READY=true;
  const s=document.createElement("script");s.src="https://axlepm.com/saving/save.js";
  s.onload=()=>{ACCT=AxleSaving({tool:"roadmap",noun:"roadmap",nouns:"roadmaps",mount:$("acct"),keys:["tl-v2"],
   get:()=>JSON.parse(JSON.stringify(ST)),
-  set:o=>{load(o);save()},
+  set:o=>{load(o);return save()},
   name:o=>String(o.title||"").trim()||"Untitled roadmap",
   rename:(o,n)=>({...o,title:n}),
   blank:()=>({...ST,title:"Untitled roadmap",sub:"",rows:[],rs:"",re:""}),
