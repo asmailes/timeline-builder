@@ -11,7 +11,7 @@
 :root[data-theme="dark"]{--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:500px 1fr;min-height:100vh}
-aside{background:var(--pn);border-right:1px solid var(--bd);padding:26px 26px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
+aside{background:var(--pn);border-right:1px solid var(--bd);padding:24px 24px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
 main{padding:24px 32px 40px;min-width:0;background:radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg)}
 h1{font:700 26px/1.05 "Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.025em;margin:0 0 6px}
 p.s{margin:0;color:var(--mu);font-size:12.5px}
@@ -81,11 +81,12 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .bsv{margin-top:14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.bsv .bar{margin-top:8px}
 textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .tb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.seg{display:inline-flex;padding:3px;background:var(--seg);border-radius:9px;gap:2px}
-.seg button{border:0;background:none;padding:6px 16px;border-radius:6px;color:var(--mu)}
+/* The view switch: the same in every AxlePM tool (ViewSwitch in the token sheet) */
+.seg{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;background:var(--pn);border:1px solid var(--bd);border-radius:999px;gap:2px}
+.seg button{flex:none;height:34px;min-height:0;border:0;background:none;padding:0 14px;border-radius:999px;color:var(--mu);font-size:14px;font-weight:500;line-height:20px;white-space:nowrap}
+@media(max-width:640px){.seg button{padding:0 10px}}
 .seg button:hover{background:none;color:var(--tx)}
-.seg button[aria-pressed=true]{background:var(--pn);color:var(--tx);box-shadow:0 1px 2px rgba(15,21,48,.18)}
-.exp{display:flex;gap:8px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:#F2B04A;color:#1B2A4A}
 #stage{background:#fff;border:1px solid var(--bd);border-radius:3px;overflow:auto;box-shadow:var(--sheet)}
 #stage svg{display:block;width:100%;height:auto;min-width:760px}
 p.cap{margin-top:20px;max-width:70ch}
@@ -136,10 +137,7 @@ aside{top:52px!important;max-height:calc(100vh - 52px)!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ax-hot:#F2B04A}}
 body,.axh,.axbm,.axtip kbd{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
 h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em}
-.bar button,.exp button,.pick button,.axbm,button.p{border-radius:999px;padding-left:16px;padding-right:16px}
-.seg{border-radius:999px;background:var(--seg,var(--soft))}
-.seg button{border-radius:999px}
-.seg button[aria-pressed=true]{background:#F2B04A;color:#1B2A4A;box-shadow:none}
+.bar button,.pick button,.axbm,button.p{border-radius:999px;padding-left:16px;padding-right:16px}
 .axn a{border-radius:999px}
 summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}
 
@@ -153,6 +151,16 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 
 /* Open and save a project, at the top of the panel */
 .proj .bar{margin-top:14px}
+/* The tool's name with the File menu beside it, in the same place in every tool. */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.top h1{margin:0}
+.fm{position:relative}.fm>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500}.fm>button:not(.p){border-color:light-dark(#8a8470,#5d6b88)}
+.fm>button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg)}
+.fm [role=menu]{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(272px,calc(100vw - 32px));padding:6px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35)}.fm [hidden]{display:none}
+.fm [role=menuitem]{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:6px;background:none;text-align:left;white-space:normal;font-size:14px;font-weight:500}.fm [role=menuitem]:is(:hover,:focus-visible){background:var(--soft)}
+.fm small{display:block;font-size:13px;font-weight:400;color:var(--mu)}
+/* The main download, with the other formats in a menu. Top right of the preview, as in every AxlePM tool. */
+.dlm{display:flex;margin-left:auto}.dlm>button.p{min-height:40px;border-radius:999px 0 0 999px}.dlm>button.p+button.p{border-radius:0 999px 999px 0;border-left-color:color-mix(in srgb,var(--acx) 30%,transparent);padding:7px 14px 7px 12px}.dlm>button:first-child::after{content:none}
+@media(min-width:901px){main>.tb{margin-top:-12px}}
 #auto{margin-top:8px}
 .pkey{margin-top:4px}.imp{margin-top:14px}.imp[open]>summary{margin-bottom:4px}
 :is(.pkey,.imp) summary{display:inline-flex;padding:4px 0;font:500 12.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ax-hot);text-decoration:underline;text-underline-offset:2px}
@@ -239,16 +247,16 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 </header>
 
 <aside>
-<h1>Roadmap</h1>
+<div class="top"><h1>Roadmap</h1><div class="fm" id="fm"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fmm">File</button><div role="menu" id="fmm" aria-label="File" hidden><button type="button" role="menuitem" id="op">Import a file…<small>A .json file saved from Roadmap</small></button><button type="button" role="menuitem" id="sv">Save to a file<small>A .json file to keep a copy or move to another computer</small></button><button type="button" role="menuitem" id="imo">Paste from a spreadsheet…<small>Rows from Excel or Google Sheets</small></button><button type="button" role="menuitem" id="pko">Use a project key…<small>Text to copy, or to paste and restore a timeline</small></button></div></div><input type="file" id="fi" accept=".json,application/json" aria-label="Roadmap file" hidden></div>
 <p class="s">Build a timeline from a table, then export it.</p>
-<div class="proj"><div class="bar"><button type="button" id="op">Open project</button><button type="button" id="sv">Save project</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
+<div class="proj"><div id="acct"></div>
 <p class="s" id="auto" hidden></p>
 <div class="bsv" id="tab2" role="status" hidden><span>This timeline was changed in another tab, so changes here aren't being saved.</span><div class="bar"><button type="button" id="t2u">Use the other tab's version</button><button type="button" id="t2k">Keep this version</button></div></div>
-<details class="pkey"><summary>Use a project key</summary>
+<details class="pkey" hidden><summary>Project key</summary>
 <label for="key">Project key (copy to keep it, paste to restore)</label>
 <textarea id="key" placeholder="TL1:…" style="height:60px"></textarea>
 <div class="bar"><button type="button" id="gk">Get key</button><button type="button" id="lk">Load key</button></div></details>
-<div id="pmsg" role="status"></div><div id="acct"></div></div>
+<div id="pmsg" role="status"></div></div>
 <details class="sec" open><summary>Layout</summary><div class="sb"><div class="g3">
 
 <div><label for="scale">Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
@@ -293,7 +301,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 </div></details>
 </aside>
 <main>
-<div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button><button type="button" data-view="lanes">Swimlanes</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option><option value="lanes">Swimlanes</option></select><div class="exp"><button class="p" id="e_png">Download PNG</button><button id="e_svg">Download SVG</button><button id="e_html">Download HTML</button></div></div>
+<div class="tb"><div class="seg" role="group" aria-label="Timeline style"><button type="button" data-view="line">Milestone line</button><button type="button" data-view="gantt">Gantt</button><button type="button" data-view="lanes">Swimlanes</button></div><select id="view" hidden aria-hidden="true"><option value="line">Milestone line</option><option value="gantt">Gantt</option><option value="lanes">Swimlanes</option></select><div class="fm dlm" id="dm"><button type="button" class="p" id="e_png">Download PNG</button><button type="button" class="p" aria-label="More download formats" aria-haspopup="menu" aria-expanded="false" aria-controls="dmm"></button><div role="menu" id="dmm" aria-label="Download formats" hidden><button type="button" role="menuitem" id="e_png2">Download PNG<small>A picture for slides, email or docs</small></button><button type="button" role="menuitem" id="e_svg">Download SVG<small>Sharp at any size, and editable in PowerPoint</small></button><button type="button" role="menuitem" id="e_html">Download HTML<small>A web page in one file</small></button></div></div></div>
 <div class="wf" id="wf" role="group" aria-label="Filter by workstream" hidden></div>
 <div id="stage"></div>
 <p class="s cap">PNG drops straight into PowerPoint. In PowerPoint, an SVG can be converted to editable shapes (right-click, then Convert to Shape). Custom fonts show only where they are installed.</p>
@@ -377,7 +385,7 @@ $("t2u").onclick=useSaved;
 $("t2k").onclick=()=>{try{SEEN=localStorage.getItem("tl-v2")}catch(e){}if(ACCT)ACCT.keepMine();save()};
 // The untouched example just follows the other tab; a timeline being worked on asks first.
 addEventListener("storage",e=>{if(e.key!=="tl-v2"||e.newValue===null)return;if(e.newValue===SEEN){$("tab2").hidden=true;autoNote(true)}else if(FRESH)useSaved();else{$("tab2").hidden=false;$("auto").hidden=true}});
-function autoNote(ok){const t=ok&&LINKED?"Saved in this browser.":ok?"Saved in this browser. Save a project to keep a copy or move it to another computer.":"This browser isn't saving your work. Save a project to keep it.",p=$("auto");p.hidden=false;if(p.textContent!==t)p.textContent=t}
+function autoNote(ok){const t=ok&&LINKED?"Saved in this browser.":ok?"Saved in this browser. To keep a copy or move it to another computer, choose Save to a file in the File menu.":"This browser isn't saving your work. To keep it, choose Save to a file in the File menu.",p=$("auto");p.hidden=false;if(p.textContent!==t)p.textContent=t}
 // Work saved on an earlier visit gets the note straight away; the untouched example gets it after the first change.
 try{if(localStorage.getItem("tl-v2"))autoNote(true)}catch(e){autoNote(false)}
 
@@ -783,7 +791,7 @@ function load(o){takeProject(o);WF=null;wsTidy();sync();rows();draw()}
 // A page dialog, because confirm() is blocked in some embedded views.
 function ask(h,t,yes){const d=$("rep");$("rep_h").textContent=h;$("rep_t").textContent=t;$("rep_y").textContent=yes;
  d.returnValue="";d.showModal();return new Promise(ok=>d.addEventListener("close",()=>ok(d.returnValue==="yes"),{once:true}))}
-const askEvents=(h,yes)=>{const n=ST.rows.length;return ask(h,`“${ST.title||"Untitled"}” has ${n} event${n===1?"":"s"}. To keep a copy, cancel and choose Save project first.`,yes)};
+const askEvents=(h,yes)=>{const n=ST.rows.length;return ask(h,`“${ST.title||"Untitled"}” has ${n} event${n===1?"":"s"}. To keep a copy, cancel and choose Save to a file in the File menu first.`,yes)};
 async function openProject(text,done,bad){let o=null;try{o=JSON.parse(text())}catch(x){}
  if(!o||!Array.isArray(o.rows)){pnote(bad);return}
  if(ST.rows.length&&!await askEvents("Replace your current timeline?","Replace timeline")){pnote("Your timeline wasn't changed.");return}
@@ -791,6 +799,21 @@ async function openProject(text,done,bad){let o=null;try{o=JSON.parse(text())}ca
  try{if(ACCT)await ACCT.detach();load(o);pnote(done)}catch(x){pnote(bad)}}
 $("sv").onclick=()=>save_(dlName("project","json"),new Blob([JSON.stringify(ST,null,2)],{type:"application/json"}));
 $("op").onclick=()=>$("fi").click();
+const reveal=(d,f)=>{d.hidden=false;for(let x=d;x;x=x.parentElement)if(x.tagName==="DETAILS")x.open=true;$(f).focus();d.scrollIntoView({block:"nearest"})};
+$("imo").onclick=()=>reveal(document.querySelector(".imp"),"paste");
+$("pko").onclick=()=>reveal(document.querySelector(".pkey"),"key");
+// The File menu. It closes on a choice, a click elsewhere or Escape, and the arrow keys move through it.
+function fileMenu(box){const b=box.querySelector('[aria-haspopup]'),m=box.querySelector('[role=menu]'),all=()=>[...m.querySelectorAll('[role=menuitem]')];
+ const show=on=>{m.hidden=!on;b.setAttribute('aria-expanded',on);if(on)all()[0].focus()};
+ b.onclick=()=>show(m.hidden);
+ // Before the item's own click, so it can move the focus itself.
+ m.addEventListener('click',e=>{if(e.target.closest('[role=menuitem]')){show(false);b.focus()}},true);
+ box.onkeydown=e=>{if(m.hidden)return;if(e.key==='Escape'){show(false);b.focus()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const i=all(),n=i.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1);i[(n+i.length)%i.length].focus()}};
+ box.addEventListener('focusout',e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))show(false)});
+ const away=e=>{if(!m.hidden&&!box.contains(e.target))show(false)};document.addEventListener('pointerdown',away);
+ return()=>document.removeEventListener('pointerdown',away)}
+fileMenu($("fm"));fileMenu($("dm"));$("e_png2").onclick=()=>$("e_png").click();
 $("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>openProject(()=>r.result,"Opened "+f.name,"That file isn't a timeline project.");r.readAsText(f);e.target.value=""};
 $("gk").onclick=async()=>{$("key").value=enc();$("key").select();let ok=false;try{await navigator.clipboard.writeText($("key").value);ok=true}catch(x){}pnote(ok?"Key copied to clipboard.":"Key ready: select the text and copy it.")};
 $("lk").onclick=()=>openProject(()=>decodeURIComponent(escape(atob($("key").value.trim().replace(/^TL1:/,"")))),"Project loaded from key.","That key isn't valid.");

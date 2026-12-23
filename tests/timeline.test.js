@@ -362,7 +362,10 @@ test("filter: the title names the workstream, on screen and in every download", 
     assert.equal(await title.textContent(), "Project timeline");
     await pick("Legal");
     assert.equal(await title.textContent(), "Project timeline: Legal");
-    for (const id of ["e_svg", "e_html"]) await p.locator("#" + id).click();
+    for (const name of ["Download SVG", "Download HTML"]) {
+      await p.getByRole("button", { name: "More download formats" }).click();
+      await p.getByRole("menuitem", { name }).click();
+    }
     await p.waitForFunction(() => saved.length === 2);
     assert.deepEqual(await p.evaluate(() => saved.splice(0).map(t => t.includes(">Project timeline: Legal</text>"))), [true, true]);
     await p.evaluate(() => wsRename("Legal", "Contracts & legal"));
@@ -479,4 +482,31 @@ test("account saving: what it's given comes back the same after a reload", async
   assert.equal(await p.evaluate(() => TOOL.name(TOOL.get())), "Renamed");
   await p.evaluate(() => TOOL.set(TOOL.blank()));
   assert.deepEqual(await p.evaluate(() => [ST.title, ST.rows.length]), ["Untitled roadmap", 0]);
+});
+
+test("File menu: works from the keyboard, saves a file, and leads to the spreadsheet and key boxes", async () => {
+  const p = await open(), file = p.locator("#fm > button"), at = () => p.evaluate(() => document.activeElement.id);
+  await file.focus();
+  await p.keyboard.press("Enter");
+  assert.equal(await file.getAttribute("aria-expanded"), "true");
+  assert.equal(await at(), "op");
+  await p.keyboard.press("ArrowDown");
+  assert.equal(await at(), "sv");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.locator("#fmm").isVisible(), false);
+  assert.equal(await file.evaluate(b => b === document.activeElement), true);
+  const saving = p.waitForEvent("download");
+  await file.click();
+  await p.locator("#sv").click();
+  assert.match((await saving).suggestedFilename(), /project\.json$/);
+  assert.equal(await p.locator("#key").isVisible(), false);
+  for (const [item, box] of [["#imo", "paste"], ["#pko", "key"]]) {
+    await file.click();
+    await p.locator(item).click();
+    assert.equal(await at(), box);
+  }
+  await file.click();
+  await p.locator("main").click({ position: { x: 5, y: 5 } });
+  assert.equal(await p.locator("#fmm").isVisible(), false);
+  assert.deepEqual(p.errors, []);
 });
