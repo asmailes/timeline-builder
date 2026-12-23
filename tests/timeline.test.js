@@ -423,3 +423,60 @@ test("footer: one line, every link reachable, nothing covering it", async () => 
     }
   }
 });
+
+// A stand-in for the shared saving code, which has its own tests in the client-portal repo.
+async function withAccount(query, saved) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  if (saved) await ctx.addInitScript(v => { if (!localStorage.getItem("tl-v2")) localStorage.setItem("tl-v2", v); }, saved);
+  const p = await ctx.newPage(), asked = [];
+  await p.route("**/*", r => {
+    const u = r.request().url();
+    if (u.split("?")[0] === URL_) return r.fulfill({ body: HTML, contentType: "text/html" });
+    if (!u.endsWith("/saving/save.js")) return r.abort();
+    asked.push(u);
+    return r.fulfill({ contentType: "text/javascript", body: "window.LOG=[];window.AxleSaving=t=>{window.TOOL=t;const f=n=>()=>{LOG.push(n+': '+ST.title)};return{changed:f('changed'),relink:f('relink'),keepMine:f('keepMine'),detach:async()=>f('detach')()}}" });
+  });
+  await p.goto(URL_ + query, { waitUntil: "load" });
+  return { p, asked };
+}
+
+test("account saving: off until someone turns it on, and stays on after that", async () => {
+  const { p, asked } = await withAccount("");
+  await edit(p);
+  assert.deepEqual(asked, []);
+  assert.equal(await p.locator("#acct").textContent(), "");
+  await p.goto(URL_ + "?account");
+  await p.waitForFunction(() => window.TOOL);
+  await p.goto(URL_);
+  await p.waitForFunction(() => window.TOOL);
+  await p.goto(URL_ + "?account=off");
+  await p.goto(URL_);
+  assert.equal(asked.length, 2);
+});
+
+test("account saving: hears about changes, and lets go before another project opens", async () => {
+  const { p } = await withAccount("?account");
+  await p.waitForFunction(() => window.TOOL);
+  assert.equal(await p.evaluate(() => TOOL.untouched()), true);
+  await edit(p);
+  assert.equal(await p.evaluate(() => LOG.at(-1)), "changed: My own plan");
+  assert.equal(await p.evaluate(() => TOOL.untouched()), false);
+  await p.evaluate(() => { LOG.length = 0; });
+  await p.locator("#fi").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ title: "Other", rows: [["A", "2026-05-01", "", "Done", []]] })) });
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.title === "Other");
+  assert.equal(await p.evaluate(() => LOG[0]), "detach: My own plan");
+});
+
+test("account saving: what it's given comes back the same after a reload", async () => {
+  const { p } = await withAccount("?account");
+  await p.waitForFunction(() => window.TOOL);
+  await p.evaluate(() => TOOL.set(TOOL.rename(TOOL.get(), "Renamed")));
+  const was = await p.evaluate(() => JSON.stringify(TOOL.get()));
+  await p.reload();
+  await p.waitForFunction(() => window.TOOL);
+  assert.equal(await p.evaluate(() => JSON.stringify(TOOL.get())), was);
+  assert.equal(await p.evaluate(() => TOOL.name(TOOL.get())), "Renamed");
+  await p.evaluate(() => TOOL.set(TOOL.blank()));
+  assert.deepEqual(await p.evaluate(() => [ST.title, ST.rows.length]), ["Untitled roadmap", 0]);
+});
