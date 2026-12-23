@@ -362,7 +362,10 @@ test("filter: the title names the workstream, on screen and in every download", 
     assert.equal(await title.textContent(), "Project timeline");
     await pick("Legal");
     assert.equal(await title.textContent(), "Project timeline: Legal");
-    for (const id of ["e_svg", "e_html"]) await p.locator("#" + id).click();
+    for (const name of ["Download SVG", "Download HTML"]) {
+      await p.getByRole("button", { name: "More download formats" }).click();
+      await p.getByRole("menuitem", { name }).click();
+    }
     await p.waitForFunction(() => saved.length === 2);
     assert.deepEqual(await p.evaluate(() => saved.splice(0).map(t => t.includes(">Project timeline: Legal</text>"))), [true, true]);
     await p.evaluate(() => wsRename("Legal", "Contracts & legal"));
