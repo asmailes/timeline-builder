@@ -269,8 +269,8 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <p class="s warn" id="rmsg" role="status" hidden></p>
 <div class="bar"><button id="add">Add row</button><button id="sort">Sort by date</button><button id="clear">Clear all</button></div>
 <details class="imp"><summary>Import from a spreadsheet</summary>
-<p class="s">Download the template, which includes your current events. Edit it in Excel or Google Sheets, then copy everything and paste it here.</p>
-<div class="bar"><button type="button" id="tpl">Download template</button></div>
+<p class="s">Download the blueprint, which includes your current events. Edit it in Excel or Google Sheets, then copy everything and paste it here.</p>
+<div class="bar"><button type="button" id="tpl">Download blueprint</button></div>
 <label for="paste">Paste your rows</label>
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Operations&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Integrations, Legal"></textarea>
 <div class="bar"><button id="pbtn">Replace all events</button><button id="pabtn">Add to events</button></div>
@@ -676,7 +676,7 @@ function openWs(btn){closeWs();const row=ST.rows[+btn.dataset.ws],el=document.cr
  el.querySelector("input").focus()}
 document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target)&&!$("rep").contains(e.target))closeWs()});
 
-// Spreadsheet columns: template heading, then the headings recognized when a pasted table includes its header row.
+// Spreadsheet columns: blueprint heading, then the headings recognized when a pasted table includes its header row.
 const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
 // Column position for each COLS entry if this row is a header (it must name the event and start columns), else null.
 function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));return m[0]>=0&&m[1]>=0?m:null}
