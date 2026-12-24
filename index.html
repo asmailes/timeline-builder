@@ -379,7 +379,7 @@ let FRESH=false;
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
 // Saving to an account, once it has loaded. LINKED is true while the timeline on screen is saved there.
-let ACCT=null,LINKED=false;
+let ACCT=null,LINKED=false,KEPT=null; // KEPT: whether the last save in this browser worked, or null before there is one.
 const save=()=>{if(!READY)return;FRESH=false;try{
  // Another tab's work is never overwritten without asking.
  const cur=localStorage.getItem("tl-v2");if(cur!==null&&cur!==SEEN){$("tab2").hidden=false;$("auto").hidden=true;return}
@@ -389,7 +389,8 @@ $("t2u").onclick=useSaved;
 $("t2k").onclick=()=>{try{SEEN=localStorage.getItem("tl-v2")}catch(e){}if(ACCT)ACCT.keepMine();save()};
 // The untouched example just follows the other tab; a timeline being worked on asks first.
 addEventListener("storage",e=>{if(e.key!=="tl-v2"||e.newValue===null)return;if(e.newValue===SEEN){$("tab2").hidden=true;autoNote(true)}else if(FRESH)useSaved();else{$("tab2").hidden=false;$("auto").hidden=true}});
-function autoNote(ok){const t=ok&&LINKED?"Saved in this browser.":ok?"Saved in this browser. To keep a copy or move it to another computer, choose Save to a file in the File menu.":"This browser isn't saving your work. To keep it, choose Save to a file in the File menu.",p=$("auto");p.hidden=false;if(p.textContent!==t)p.textContent=t}
+// The account panel has its own status, so while the timeline is saved there this only speaks up when something is wrong.
+function autoNote(ok){KEPT=ok;const t=ok?"Saved in this browser. To keep a copy or move it to another computer, choose Save to a file in the File menu.":"This browser isn't saving your work. To keep it, choose Save to a file in the File menu.",p=$("auto");p.hidden=ok&&LINKED;if(p.textContent!==t)p.textContent=t}
 // Work saved on an earlier visit gets the note straight away; the untouched example gets it after the first change.
 try{if(localStorage.getItem("tl-v2"))autoNote(true)}catch(e){autoNote(false)}
 
@@ -845,7 +846,7 @@ sync();rows();draw();READY=true;
   rename:(o,n)=>({...o,title:n}),
   blank:()=>({...ST,title:"Untitled roadmap",sub:"",rows:[],rs:"",re:""}),
   untouched:()=>FRESH,
-  linked:on=>{LINKED=on;if(!$("auto").hidden)autoNote(true)}})};
+  linked:on=>{LINKED=on;if(KEPT!==null&&$("tab2").hidden)autoNote(KEPT)}})};
  document.head.appendChild(s)})();
 </script><script>
 {

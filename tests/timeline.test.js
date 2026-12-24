@@ -484,6 +484,29 @@ test("account saving: what it's given comes back the same after a reload", async
   assert.deepEqual(await p.evaluate(() => [ST.title, ST.rows.length]), ["Untitled roadmap", 0]);
 });
 
+test("account saving: the browser's own note steps aside while the account has the work", async () => {
+  const { p } = await withAccount("?account");
+  await p.waitForFunction(() => window.TOOL);
+  const note = p.locator("#auto"), linked = on => p.evaluate(v => TOOL.linked(v), on);
+  await linked(false);
+  assert.equal(await note.isVisible(), false, "nothing is saved yet");
+  await edit(p);
+  assert.match(await note.textContent(), /^Saved in this browser\./);
+  assert.equal(await note.isVisible(), true);
+  await linked(true);
+  assert.equal(await note.isVisible(), false);
+  await p.locator("#title").fill("Edited again");
+  assert.equal(await note.isVisible(), false, "nor after another change");
+  await linked(false);
+  assert.equal(await note.isVisible(), true, "back after signing out");
+  // A browser that can't save is still worth a warning, and signing in doesn't turn it into good news.
+  await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; });
+  await p.locator("#title").fill("No room");
+  await linked(true);
+  assert.equal(await note.isVisible(), true);
+  assert.match(await note.textContent(), /isn't saving your work/);
+});
+
 test("File menu: works from the keyboard, saves a file, and leads to the spreadsheet and key boxes", async () => {
   const p = await open(), file = p.locator("#fm > button"), at = () => p.evaluate(() => document.activeElement.id);
   await file.focus();
