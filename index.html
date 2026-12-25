@@ -47,7 +47,7 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 #rows:not(.one) .rd :is(input,.fbtn):not(:hover,:focus-visible,.bad){border-color:transparent;background:none}
 #rows:not(.one) .rd :is(input,.fbtn){color:var(--mu)}
 .row.h{display:none}
-.tm{flex:0 0 76px}.tm::-webkit-calendar-picker-indicator{display:none}.timed .rd .fbtn{flex-basis:100%}
+.tm{flex:0 0 76px}.tm::-webkit-calendar-picker-indicator{display:none}.epop .tm{width:100%;margin-top:4px}.timed .rd .fbtn{flex-basis:100%}
 .rt{display:flex;gap:4px}.rt .dt{flex:1;min-width:0}#rng .tm{width:76px;padding-left:6px;padding-right:4px}#rng .tm[hidden]{display:none}
 ::placeholder{color:var(--mu);opacity:1}
 @media(min-width:521px){.one .row,.row.h.one{display:grid;grid-template:"n d s x" auto/minmax(0,1fr) auto 86px 18px;gap:4px;border:0;padding:2px 0}.one .row>input{font-weight:400}.one .row>select{padding-left:2px;padding-right:0}.one .rd{flex-wrap:nowrap}.one .rd .dt,.row.h .rd>span{flex:0 0 111px}.one .rd>i{display:none}.row.h>span:last-child{grid-area:s}}
@@ -103,6 +103,11 @@ p.cap{margin-top:20px;max-width:70ch}
 .lpop .g2{gap:8px;align-items:center}.lpop .g2 label{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--tx)}.lpop .g2 label input{flex:1;height:32px}.lpop .g2 button{height:32px;padding:0 6px;font-size:12.5px}
 .lpop .g2 button[aria-pressed=true]{background:var(--soft);border-color:var(--ac)}
 #stage [data-lane]{cursor:pointer}#stage [data-lane]:hover{filter:brightness(1.12)}#stage [data-lane]:focus-visible{outline:2px solid #1b2a4a;outline-offset:2px}
+/* Events in the Gantt and Swimlanes: a see-through layer over each one, outlined on hover, focus and while it's being edited. */
+#stage [data-ev]{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}#stage [data-ev] rect{fill:transparent;stroke:transparent;stroke-width:2}
+#stage [data-ev]:is(:hover,:focus-visible,.on) rect{stroke:currentColor}
+.epop{width:296px;max-width:calc(100vw - 16px);padding:12px;outline:none}.epop label{margin:10px 0 4px}.epop>label:first-child{margin-top:0}
+.epop :is(input,select){width:100%}.epop .g2{gap:8px}.epop .dt input{padding-right:26px}.epop input.bad{border-color:var(--bad)}.epop .wer{margin:8px 0 0}
 .cfill{display:none;width:38px;height:34px;border:1px solid var(--bd);border-radius:6px;overflow:hidden}.cfill svg{display:block;width:100%;height:100%}
 #cats.fills input[type=color]{display:none}#cats.fills .cfill{display:block}
 .wpop form{display:flex;gap:6px;padding:6px 4px 2px}.wpop form input{flex:1}
@@ -148,6 +153,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
  .row{grid-template-columns:minmax(0,1fr) 112px 44px;padding:8px 0}
  .row input,.row select,.rd .fbtn{font-size:16px;min-height:44px}
  .rd .dt{flex:1 1 128px}.rd .tm{flex:0 0 112px}.rd>i{display:none}.rt{flex-wrap:wrap}.rt .dt,#rng .tm{flex:1 1 100%}.rd .fbtn{flex-basis:100%}.dt .cal{width:32px;height:44px;top:calc(50% - 22px);right:0}.dt input:not([type=date]){padding-right:30px}
+ .epop :is(input,select){font-size:16px;min-height:44px}.epop .dt input{padding-left:8px;padding-right:28px}
  .sw{min-height:44px;font-size:14px}}
 @media(max-width:350px){.dt .cal{width:24px}.dt input:not([type=date]){padding-right:22px}.row{grid-template-columns:minmax(0,1fr) 108px 36px}}
 
@@ -428,6 +434,7 @@ function span(r){const a=pd(r[1]),b=pd(r[2]);if(!TM())return{a,b,at:false,bt:fal
  // Among timed events, a last day without a time counts in full.
  if(b&&!e&&b>a&&ST.rows.some(q=>rowT(q).some(Boolean)))return{a:at(a,s),b:new Date(b.getFullYear(),b.getMonth(),b.getDate(),23,59,59),at:!!s,bt:false};
  return{a:at(a,s),b:at(b||(e?a:null),e),at:!!s,bt:!!e}}
+const endsEarly=r=>{const q=span(r),d=pd(r[2]);return !!q.a&&!!q.b&&(q.bt?q.b<q.a:!!d&&d<pd(r[1]))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fd=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const ft=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(/\s/g," ");
@@ -478,7 +485,7 @@ async function wsDelete(w){const k=w.toLowerCase(),has=r=>rws(r).some(x=>x.toLow
 // Filter: null shows everything, "" shows events with no workstream. Not saved, so a reopened timeline is always complete.
 let WF=null;
 const wsHit=(r,w)=>w===null||(w===""?!rws(r).length:rws(r).includes(w));
-function events(){return ST.rows.filter(r=>wsHit(r,WF)).map(r=>{let{a,b,at,bt}=span(r);if(!a||!r[0])return null;if(b&&b<=a){b=null;bt=false}return{l:r[0],a,b,at,bt,s:stat(r[3],a,b,at||bt),w:rws(r)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
+function events(){return ST.rows.filter(r=>wsHit(r,WF)).map(r=>{let{a,b,at,bt}=span(r);if(!a||!r[0])return null;if(b&&b<=a){b=null;bt=false}return{l:r[0],a,b,at,bt,s:stat(r[3],a,b,at||bt),w:rws(r),i:ST.rows.indexOf(r)}}).filter(Boolean).sort((x,y)=>x.a-y.a)}
 
 function ticks(min,max){const days=(max-min)/864e5;let u=ST.scale;if(u==="auto")u=days>1000?"year":days>100?"month":"week";const t=[];
  // With times on, up to two weeks gets hour or minute steps, whichever gives 14 labels or fewer. Midnight shows the date.
@@ -529,7 +536,9 @@ $("bsf").onclick=()=>{writeBrand(null);note("Saved branding forgotten. This time
 // Branding changed in another tab or tool: offer it here, or show it on the example.
 function freshBrand(){if(FRESH&&Object.keys(savedBrand()).length){READY=false;useBrand(savedBrand());sync();draw();READY=true}else brandUI()}
 addEventListener("storage",e=>{if(e.key===BKEY)freshBrand()});
-function build(){
+// live adds the layer that makes events clickable. Downloads leave it off, so they stay plain pictures.
+function build(live){let hits="";
+ const hit=(e,...b)=>{if(live)hits+=`<g data-ev="${e.i}" color="${ST.c.tx}">${b.map(([x0,x1,y0,y1])=>{const g=Math.max(0,24-(x1-x0))/2;return `<rect x="${x0-g}" y="${y0}" width="${x1-x0+g*2}" height="${y1-y0}" rx="5"/>`}).join("")}</g>`};
  // While a filter is on, the title ends with the workstream's name. Swimlanes doesn't need it, because its one lane is already labeled.
  const WN=WF===null||ST.view==="lanes"?"":WF||"No workstream",TT=[ST.title,WN].filter(Boolean).join(": ");
  const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),LG=logoSize(ST.logo),HT=!!(TT||ST.sub||LG),WIDE=!!LG||HT&&W-80-LW<Math.max(TT.length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
@@ -570,6 +579,7 @@ function build(){
   body+=tk.map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${top-8}" y2="${H-36}" stroke="${c.tx}" opacity=".12"/><text x="${x(t[0])}" y="${top-14}" text-anchor="middle" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(t[1])}</text>`).join("");
   body+=ev.map((e,i)=>{const y=top+i*rh,x1=x(e.a),x2=e.b?x(e.b):x1,cy=y+rh/2;
    let sh=e.b?`<rect x="${x1}" y="${cy-10}" width="${Math.max(x2-x1,4)}" height="20" rx="4" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2" ${D(e.s)?'stroke-dasharray="5 3"':""}/>`:`<path d="M${x1} ${cy-11}L${x1+11} ${cy}L${x1} ${cy+11}L${x1-11} ${cy}Z" fill="${D(e.s)?c.bg:col(e.s)}" stroke="${col(e.s)}" stroke-width="2"/>`;
+   hit(e,[34,L,y+3,y+rh-3],e.b?[x1-(e.cl?16:3),Math.max(x2,x1+4)+(e.cr?16:3),cy-14,cy+14]:[x1-14,x1+14,cy-14,cy+14]);
    return `<rect x="30" y="${y}" width="${W-60}" height="${rh}" fill="${c.alt||c.tx}" opacity="${i%2?0:(c.alt?1:.04)}"/><text x="40" y="${cy-3}" font-size="14" font-weight="600" fill="${c.tx}">${esc(cut(e.l,210,600,14,FR))}</text><text x="40" y="${cy+13}" font-family="${F2}" font-size="11.5" fill="${c.tx}">${when(e,fs,fd).join(" – ")}</text>`+sh+ARR(e,x1,x2,cy,11)}).join("");
   if(ST.today==="1"&&now>min&&now<max)body+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top-8}" y2="${H-36}" stroke="${c.pri}" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">${NOW}</text>`;
  }else if(ST.view==="lanes"){
@@ -601,6 +611,7 @@ function build(){
   body+=`<path d="M${LX} ${ax}H${R-8}" stroke="${c.pri}" stroke-width="2"/><path d="M${R-10} ${ax-6}L${R+2} ${ax}L${R-10} ${ax+6}Z" fill="${c.pri}"/>`;
   body+=used.map(l=>`<g data-lane="${esc(l.w)}"><rect x="${LX}" y="${l.y}" width="${LB}" height="${l.h}" fill="${l.c||c.bg}"/><g transform="translate(${LX+LB/2} ${l.y+l.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="${l.c?on(l.c):c.pri}">${l.nm.map((q,i)=>`<text x="0" y="${5+(i-(l.nm.length-1)/2)*17}">${esc(q)}</text>`).join("")}</g></g><rect x="${LX}" y="${l.y}" width="${R-LX}" height="${l.h}" fill="none" ${edge}/>`).join("")+`<line x1="${L}" x2="${L}" y1="${top}" y2="${bot}" ${edge}/>`;
   let txt="";const boxes=[];
+  used.forEach(l=>l.items.forEach(p=>{const h=p.e.b?p.h/2+2:Math.max(14,FZ+4);hit(p.e,[Math.max(L+2,p.x0-3),p.xe+3,p.cy-h,p.cy+h])}));
   body+=used.map(l=>l.items.map(p=>{const {e,x1,x2,cy,t}=p,fl=fillOf(e.s),lc=l.c||c.tx,an=p.end?"end":"start";
    if(t){const f=fl==="dashed"||fl==="outline"?c.tx:on(fillColor(fl,lc,c.bg)),mx=(x1+x2)/2,hw=Math.max(...t.ln.map(q=>tw(q,700,t.z,FR)),...t.dl.map(q=>tw(q,400,t.d,F2R)))/2;let ty=cy-t.th/2-2;boxes.push([mx-hw,mx+hw,ty,ty+t.th+6]);
     txt+=`<g text-anchor="middle" fill="${f}">`+t.ln.map(q=>`<text x="${mx}" y="${ty+=t.z+2}" font-size="${t.z}" font-weight="700">${esc(q)}</text>`).join("")+t.dl.map(q=>`<text x="${mx}" y="${ty+=t.d+2}" font-family="${F2}" font-size="${t.d}">${esc(q)}</text>`).join("")+`</g>`}
@@ -642,7 +653,7 @@ function build(){
   body+=lay.join("")+tickSvg;
  }
  body+=legend(WIDE?94:HT?40:28);
- return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+`</svg>`}
+ return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+hits+`</svg>`}
 
 // Turning workstreams off hides them everywhere, including Swimlanes. The names stay on each event.
 function wsSwitch(on){ST.ws=on?"1":"0";if(!on)WF=null;rows();draw()}
@@ -668,7 +679,7 @@ let LN=null;
 function closePop(el){if(el.contains(document.activeElement))document.activeElement.blur();el.remove()}
 function closeLane(){if(LN){const{el}=LN;LN=null;closePop(el)}}
 const laneLabel=w=>[...document.querySelectorAll("#stage [data-lane]")].find(g=>g.dataset.lane===w);
-function openLane(w){const was=LN&&LN.w===w;closeLane();if(was)return;
+function openLane(w){const was=LN&&LN.w===w;closeLane();closeEv();if(was)return;
  const el=document.createElement("div"),n=w||"No workstream";el.className="cal-pop lpop";el.setAttribute("role","dialog");el.setAttribute("aria-label",w?`${n} lane`:`Color of the ${n} lane`);LN={el,w};
  el.innerHTML=(w?`<input data-nm value="${esc(w)}" aria-label="Workstream name"><p class="wer" role="status"></p>`:`<b>${esc(n)} color</b>`)+`<div class="lsw">${LANE_COLORS.map(([t,v])=>`<button type="button" data-c="${v}" aria-label="${t}" title="${t}" style="background:${v}"></button>`).join("")}</div><div class="g2"><label>Custom <input type="color"></label><button type="button" data-c="">No color</button></div>`+(w?`<button type="button" class="ldel">Delete workstream</button>`:"");
  const inp=el.querySelector("input[type=color]"),mark=()=>{const v=laneColor(w);el.querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c.toLowerCase()===v.toLowerCase()));if(v)inp.value=v};
@@ -682,21 +693,58 @@ function openLane(w){const was=LN&&LN.w===w;closeLane();if(was)return;
  (el.querySelector('[aria-pressed="true"]')||inp).focus()}
 $("stage").addEventListener("click",e=>{const g=e.target.closest("[data-lane]");if(g)openLane(g.dataset.lane)});
 $("stage").addEventListener("keydown",e=>{const g=e.target.closest("[data-lane]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openLane(g.dataset.lane)}});
-document.addEventListener("mousedown",e=>{if(!LN||LN.el.contains(e.target))return;const g=e.target.closest("[data-lane]");if(!g||g.dataset.lane!==LN.w)closeLane()});
+document.addEventListener("mousedown",e=>{if(!LN||LN.el.contains(e.target))return;const g=e.target.closest("[data-lane]");if((!g||g.dataset.lane!==LN.w)&&!e.target.closest("[data-ev]"))closeLane()});
+// Click an event in the Gantt or Swimlanes to edit it there. EV is the open popup, its row, and which copy of the event was clicked (Swimlanes can show several).
+let EV=null;
+const evEls=i=>[...document.querySelectorAll(`#stage [data-ev="${i}"]`)];
+function evUI(){document.querySelectorAll("#stage [data-ev]").forEach(g=>{const r=ST.rows[+g.dataset.ev],{a,b,at,bt}=span(r),say=(d,t)=>fd(d)+(t?" "+ft(d):"");g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-haspopup","dialog");
+  g.setAttribute("aria-label",`Edit ${r[0]}, ${say(a,at)}${b&&b>a?" to "+say(b,bt):""}, ${CT(stat(r[3],a,b,at||bt)).n}`);const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent="Edit this event";g.prepend(t)});
+ if(!EV)return;const i=ST.rows.indexOf(EV.row);if(i<0||ST.view==="line")closeEv();else evEls(i).forEach(g=>g.classList.add("on"))}
+function closeEv(back){if(!EV)return;const{el,row,n}=EV;EV=null;closeCal();closePop(el);const l=evEls(ST.rows.indexOf(row));l.forEach(g=>g.classList.remove("on"));if(back&&l.length)(l[n]||l[0]).focus()}
+function openEv(g,box){const i=+g.dataset.ev,row=ST.rows[i],n=evEls(i).indexOf(g),q=box.getBoundingClientRect(),was=EV&&EV.row===row;
+ // Leaving a field in the list or another popup saves it and redraws the chart, so that happens before this opens.
+ if(document.activeElement!==document.body)document.activeElement.blur();closeLane();closeEv();if(was)return;
+ const el=document.createElement("div");el.className="cal-pop epop";el.tabIndex=-1;el.setAttribute("role","dialog");el.setAttribute("aria-label",`Edit ${row[0]}`);
+ const time=(k,lab)=>TM()?`<input type="time" class="tm" data-t="${k}" value="${rowT(row)[k]}" aria-label="${lab}">`:"";
+ el.innerHTML=`<label for="ev_n">Event</label><input id="ev_n" data-j="0" value="${esc(row[0])}"><div class="g2"><div><label>Start</label>${dt(i,1,row[1],"yyyy-mm-dd","Start")}${time(0,"Start time")}</div><div><label>End</label>${dt(i,2,row[2],TM()?"Same day":"optional","End")}${time(1,"End time")}</div></div><label for="ev_s">Status</label><select id="ev_s" data-j="3">${statusOpts(row)}</select><p class="wer" role="status"></p>`;
+ const f=j=>el.querySelector(`[data-j="${j}"]`),early=()=>endsEarly(row),marks=()=>{const on=early();f(2).classList.toggle("bad",on);const t=el.querySelector('[data-t="1"]');if(t)t.classList.toggle("bad",on)};
+ // Saves one field. A name or date that can't be used goes back to what it was, because the event would drop off the chart.
+ const put=t=>{const at=ST.rows.indexOf(row);if(at<0)return;const j=+t.dataset.j,v=t.value.trim(),d=j===1||j===2?pd(v):null;
+  let m=j===0&&!v?"An event needs a name, so it wasn't changed.":j===1&&!v?"An event needs a start date, so it wasn't changed.":(j===1||j===2)&&v&&!d?"That date isn't readable, so it wasn't changed. Use yyyy-mm-dd.":"";
+  if(!m){row[j]=d?iso(d):v;const s=$("rows").querySelector(`[data-i="${at}"][data-j="${j}"]`);if(s)s.value=row[j];if(!j){el.setAttribute("aria-label",`Edit ${v}`);wsButtons()}draw()}
+  t.value=row[j];check(m)};
+ // Shows what is wrong with the event as it stands, if anything.
+ const check=m=>{marks();const at=ST.rows.indexOf(row);
+  if(!m)m=early()?"The end is before the start, so only the start is shown.":evEls(at).length?"":"This is outside the timeline's start and end dates, so it's not on the chart.";
+  el.querySelector(".wer").textContent=m};
+ const putT=t=>{const at=ST.rows.indexOf(row),k=+t.dataset.t;if(at<0)return;const v=rowT(row);v[k]=okT(t.value);setT(row,...v);const s=$("rows").querySelector(`[data-i="${at}"][data-t="${k}"]`);if(s)s.value=v[k];draw();check("")};
+ el.onchange=e=>{const d=e.target.dataset;if(d.t!=null)putT(e.target);else if(d.j!=null)put(e.target)};
+ el.onclick=e=>{const b=e.target.closest("[data-cal]");if(b){const t=b.parentNode.querySelector("input");openCal(b,t,()=>{put(t);b.focus()})}};
+ el.onkeydown=e=>{if(e.key!=="Escape"||CAL)return;const j=e.target.dataset.j;if(j!=null)e.target.value=row[+j];if(e.target.dataset.t!=null)e.target.value=rowT(row)[+e.target.dataset.t];closeEv(true)};
+ document.body.appendChild(el);EV={el,row,n};marks();evEls(i).forEach(x=>x.classList.add("on"));
+ // Below the event, or above it when there's no room, so the event stays in sight.
+ const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(8,Math.min(q.left+Math.min(q.width,w)/2-w/2,innerWidth-w-8))+"px";
+ el.style.top=Math.max(8,q.bottom+8+h>innerHeight-8&&q.top-h-8>=8?q.top-h-8:Math.min(q.bottom+8,innerHeight-h-8))+"px";el.focus({preventScroll:true})}
+// Keeps the focus where it is until the click, since saving a field redraws the chart and the click would miss.
+$("stage").addEventListener("mousedown",e=>{if(e.target.closest("[data-ev]")||EV&&e.target.closest("[data-lane]"))e.preventDefault()});
+$("stage").addEventListener("click",e=>{const g=e.target.closest("[data-ev]");if(g)openEv(g,e.target.closest("rect")||g)});
+$("stage").addEventListener("keydown",e=>{const g=e.target.closest("[data-ev]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openEv(g,g.lastElementChild)}});
+document.addEventListener("mousedown",e=>{if(EV&&!EV.el.contains(e.target)&&!(CAL&&CAL.contains(e.target))&&!e.target.closest("#stage :is([data-ev],[data-lane])"))closeEv()});
 // Marks dates that can't be read, and end dates that come before their start.
-function dateMarks(){let bad=0,early=0;$("rows").querySelectorAll('[data-j="1"],[data-j="2"]').forEach(t=>{const r=ST.rows[+t.dataset.i];if(!r)return;const v=r[+t.dataset.j],d=pd(v),un=!!String(v).trim()&&!d,q=span(r),ea=t.dataset.j==="2"&&!!q.a&&!!q.b&&(q.bt?q.b<q.a:!!d&&d<pd(r[1]));
+function dateMarks(){let bad=0,early=0;$("rows").querySelectorAll('[data-j="1"],[data-j="2"]').forEach(t=>{const r=ST.rows[+t.dataset.i];if(!r)return;const v=r[+t.dataset.j],d=pd(v),un=!!String(v).trim()&&!d,ea=t.dataset.j==="2"&&endsEarly(r);
   if(un)bad++;if(ea)early++;t.classList.toggle("bad",un||ea);const et=t.dataset.j==="2"&&t.closest(".rd").querySelector('[data-t="1"]');if(et)et.classList.toggle("bad",ea);if(un||ea)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});
  const m=[bad?bad+(bad===1?" date isn't":" dates aren't")+" readable. Use yyyy-mm-dd.":"",early?early+(early===1?(TM()?" end is":" end date is"):TM()?" ends are":" end dates are")+" before the start, so only the start is shown.":""].filter(Boolean).join(" "),p=$("rmsg");p.hidden=!m;if(p.textContent!==m)p.textContent=m}
-function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build();laneUI();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build(true);laneUI();evUI();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
+const statusOpts=r=>["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${esc(s||"Auto")}</option>`).join("");
 function rows(){const el=$("rows"),on=ST.ws!=="0",tm=TM(),two=on||tm;el.innerHTML="";el.classList.toggle("one",!two);el.classList.toggle("timed",tm);$("rowh").classList.toggle("one",!two);tmUI();$("clear").disabled=!ST.rows.length;
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
   // Fields go in the order they're shown, so Tab follows the layout.
   const name=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">`,
    time=(k,lab)=>tm?`<input type="time" class="tm" data-i="${i}" data-t="${k}" value="${rowT(r)[k]}" aria-label="${lab}">`:"",
    dates=dt(i,1,r[1],"yyyy-mm-dd","Start")+time(0,"Start time")+`<i aria-hidden="true">–</i>`+dt(i,2,r[2],tm?"Same day":on?"End (optional)":"optional","End")+time(1,"End time"),
-   status=`<select data-i="${i}" data-j="3" aria-label="Status">${["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${esc(s||"Auto")}</option>`).join("")}</select>`,
+   status=`<select data-i="${i}" data-j="3" aria-label="Status">${statusOpts(r)}</select>`,
    del=`<button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;
   d.innerHTML=two?name+status+del+`<div class="rd">${dates}${on?`<button type="button" class="fbtn" data-ws="${i}" aria-haspopup="dialog" aria-label="${wsLabel(r)}"><span>${wsText(r)}</span></button>`:""}</div>`:name+`<div class="rd">${dates}</div>`+status+del;el.appendChild(d)})}
 const wsText=r=>rws(r).map(esc).join(", ")||"Add workstream";
