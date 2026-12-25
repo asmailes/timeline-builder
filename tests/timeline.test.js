@@ -533,3 +533,79 @@ test("File menu: works from the keyboard, saves a file, and leads to the spreads
   assert.equal(await p.locator("#fmm").isVisible(), false);
   assert.deepEqual(p.errors, []);
 });
+
+const ev = (p, name) => p.locator(`#stage [data-ev][aria-label^="Edit ${name},"]`).first();
+const row = (p, name) => p.evaluate(n => ST.rows.find(r => r[0] === n), name);
+const PLAN = JSON.stringify({ rows: [["Kickoff", "2026-01-12", "", "Done", ["Ops"]], ["Build", "2026-02-02", "2026-04-15", "Planned", ["Ops", "Legal"]], ["Review", "2026-05-01", "2026-05-20", "Planned", ["Legal"]]], view: "gantt", title: "Plan" });
+
+test("chart editing: click a title or bar to change its name, dates and status", async () => {
+  const p = await open(PLAN);
+  for (const part of [0, 1]) { await ev(p, "Build").locator("rect").nth(part).click(); await p.getByRole("dialog", { name: "Edit Build" }).waitFor(); await p.keyboard.press("Escape"); assert.equal(await p.locator(".epop").count(), 0); }
+  assert.match(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), /^Edit Build,/);
+  await p.keyboard.press("Enter");
+  const box = p.getByRole("dialog");
+  await box.getByLabel("Status").selectOption("Done");
+  await box.getByLabel("End", { exact: true }).fill("May 4, 2026"); await p.keyboard.press("Enter");
+  await box.getByLabel("Pick start date").click(); await p.locator('.cal-pop [data-d="2026-02-10"]').click();
+  await box.getByLabel("Event").fill("Build it"); await p.keyboard.press("Tab");
+  assert.deepEqual(await row(p, "Build it"), ["Build it", "2026-02-10", "2026-05-04", "Done", ["Ops", "Legal"]]);
+  assert.deepEqual(await p.locator('#rows [data-i="1"]').evaluateAll(l => l.map(x => x.value)), ["Build it", "Done", "2026-02-10", "2026-05-04"], "the list follows");
+  await p.reload({ waitUntil: "domcontentloaded" });
+  assert.equal((await row(p, "Build it"))[2], "2026-05-04", "saved");
+  assert.deepEqual(p.errors, []);
+});
+
+test("chart editing: a field that can't be used goes back, and Escape drops what was typed", async () => {
+  const p = await open(PLAN), box = p.getByRole("dialog"), msg = box.locator(".wer");
+  await ev(p, "Build").locator("rect").first().click();
+  for (const [f, v, m] of [["Start", "", /needs a start date/], ["Start", "soon", /isn't readable/], ["End", "2026-02-31", /isn't readable/], ["Event", " ", /needs a name/]]) {
+    await box.getByLabel(f, { exact: true }).fill(v); await p.keyboard.press("Enter"); assert.match(await msg.textContent(), m);
+  }
+  assert.deepEqual((await row(p, "Build")).slice(0, 3), ["Build", "2026-02-02", "2026-04-15"]);
+  await box.getByLabel("Start", { exact: true }).fill("2026-06-01"); await p.keyboard.press("Enter");
+  assert.match(await msg.textContent(), /end is before the start/);
+  await box.getByLabel("End", { exact: true }).fill("2026-07-01"); await p.keyboard.press("Enter");
+  assert.equal(await msg.textContent(), "");
+  await box.getByLabel("Start", { exact: true }).fill("2026-01-01"); await p.keyboard.press("Escape");
+  assert.equal((await row(p, "Build"))[1], "2026-06-01");
+  await p.evaluate(() => { ST.rs = "2026-01-01"; ST.re = "2026-08-01"; draw(); });
+  await ev(p, "Review").locator("rect").first().click();
+  await box.getByLabel("End", { exact: true }).fill("2027-02-01"); await p.keyboard.press("Enter");
+  await box.getByLabel("Start", { exact: true }).fill("2027-01-01"); await p.keyboard.press("Enter");
+  assert.match(await msg.textContent(), /not on the chart/);
+  assert.deepEqual(p.errors, []);
+});
+
+test("chart editing: moving from one field, event or lane label to another saves and never misses the click", async () => {
+  const p = await open(PLAN), box = p.getByRole("dialog");
+  await p.locator('#rows [data-i="0"][data-j="1"]').fill("Jan 19, 2026");
+  await ev(p, "Build").locator("rect").last().click();
+  assert.equal((await row(p, "Kickoff"))[1], "2026-01-19");
+  await box.getByLabel("End", { exact: true }).fill("2026-04-20");
+  await ev(p, "Review").locator("rect").first().click();
+  await p.getByRole("dialog", { name: "Edit Review" }).waitFor();
+  assert.equal((await row(p, "Build"))[2], "2026-04-20");
+  await lanes(p);
+  assert.equal(await p.locator('#stage [data-ev="1"]').count(), 2, "one in each of its lanes");
+  await p.locator('#stage [data-ev="1"]').last().click();
+  await box.getByLabel("Event").fill("Make");
+  await label(p, "Ops").click();
+  await p.getByRole("dialog", { name: "Ops lane" }).waitFor();
+  assert.equal((await row(p, "Make"))[2], "2026-04-20");
+  await p.getByLabel("Workstream name").fill("Operations");
+  await ev(p, "Make").click();
+  await p.getByRole("dialog", { name: "Edit Make" }).waitFor();
+  assert.deepEqual((await row(p, "Make"))[4], ["Operations", "Legal"]);
+  await p.mouse.click(1400, 950);
+  assert.equal(await p.locator(".cal-pop").count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test("chart editing: downloads have no click layer", async () => {
+  const p = await open(PLAN);
+  for (const v of ["gantt", "lanes"]) {
+    await p.locator(`[data-view="${v}"]`).click();
+    assert.ok(await p.locator("#stage [data-ev]").count() >= 3);
+    assert.ok(!/data-ev|transparent/.test(await p.evaluate(() => svgText() + build())), v);
+  }
+});
