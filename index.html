@@ -479,8 +479,10 @@ function wsClean(v){const m=new Map(wsList().map(n=>[n.toLowerCase(),n])),out=[]
 function wsTidy(){ST.rows.forEach(r=>{r[4]=wsClean(r[4])})}
 // Swimlane colors, kept in ST.wc by lowercase workstream name, where "" means no color. A new lane takes the first of these that no other lane has,
 // and keeps it, so editing or reordering events never changes a lane's color.
-// The colors stay clear of the default status colors, and white text is readable on all of them.
-const LANE_COLORS=[["Blue","#2F6690"],["Teal","#2A7F74"],["Purple","#7B4B94"],["Red","#B23A5E"],["Green","#5F7A2B"],["Indigo","#3D4FA3"],["Navy","#1B2A4A"],["Cyan","#0E7C9B"]];
+// They are Roster's team colors, without the two that Planned and Expected use, and white text is readable on all of them.
+const LANE_COLORS=[["Teal blue","#2F6178"],["Green","#3F6B4A"],["Plum","#7A3B52"],["Blue","#3F5BA0"],["Brick","#A8483A"],["Teal","#1F7A74"],["Olive","#6B6420"],["Violet","#74508F"]];
+// A new category takes the first of the same colors that no other category has.
+const catColor=cats=>(LANE_COLORS.find(c=>!cats.some(k=>k.c.toLowerCase()===c[1].toLowerCase()))||LANE_COLORS[cats.length%LANE_COLORS.length])[1];
 function laneColor(w){const k=w.toLowerCase();if(Object.hasOwn(ST.wc,k))return ST.wc[k];if(!w)return "";
  const l=wsList(),used=l.map(n=>n.toLowerCase()).filter(n=>Object.hasOwn(ST.wc,n)).map(n=>ST.wc[n].toLowerCase()),free=LANE_COLORS.find(c=>!used.includes(c[1].toLowerCase()));
  return ST.wc[k]=(free||LANE_COLORS[Math.max(0,l.indexOf(w))%LANE_COLORS.length])[1]}
@@ -844,14 +846,14 @@ function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n)
 
 // Reads pasted rows without changing the timeline ("day" says whether 5/6 puts the day first when the rows don't show it): the events, any new categories they need, how many rows had no name or readable start date,
 // the columns that weren't used, and any text without a heading that was taken as a new status (guess: its column and the names).
-function parseText(t,day){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
+function parseText(t,day){const skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
  // One date like 25/12/2026 shows the whole paste puts the day first, unless another can only be month first.
  const nums=lines.flat().map(x=>x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}\b/)).filter(Boolean),sure=nums.some(m=>+m[1]>12)!==nums.some(m=>+m[2]>12),dayFirst=day!=null&&!sure?day:nums.some(m=>+m[1]>12)&&!nums.some(m=>+m[2]>12),rd=x=>pd(x,dayFirst);
  // Dates without a year follow on from the row above. The first one read that way is kept to show how.
  let prev=null,first="";const rl=(x,from,end)=>{const d=pdl(x,{dayFirst,end,from,ref:prev});if(d&&!first&&!rd(x))first=`${x} as ${fd(d)}`;return d};
  const find=n=>[...ST.cats,...cats].find(k=>k.n.toLowerCase()===n.toLowerCase());
  const extra=new Set(),guess={cols:new Set(),names:new Set()};
- const addCat=n=>{const k=find(n);if(k)return k.n;cats.push({n,c:palette[(ST.cats.length+cats.length)%palette.length],d:0});return n};
+ const addCat=n=>{const k=find(n);if(k)return k.n;cats.push({n,c:catColor([...ST.cats,...cats]),d:0});return n};
  const read=hm?cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":cells[i]||""),da=l&&rl(a),db=da&&rl(b,da,true);if(da)prev=da;return l&&da?setT([l,iso(da),db?iso(db):"",s&&!skip.test(s)?addCat(s):"",wsClean(w)],pt(a),pt(b)):null}
  :cells=>{
   // Five or more columns in the standard order: the fifth is the workstreams.
@@ -881,7 +883,7 @@ $("cats").addEventListener("focusout",e=>{const t=e.target;if(!REN||t.dataset.f!
 $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const[k]=ST.cats.splice(+i,1),had=ST.rows.filter(r=>r[3]===k.n),n=had.length;had.forEach(r=>{r[3]=""});catUI();rows();draw();
  // Events given another status since then keep it.
  undoable(`Deleted the ${k.n} category.`+(n?` ${n} event${n===1?"":"s"} changed to Auto.`:""),()=>{const same=ST.cats.find(q=>q.n.trim().toLowerCase()===k.n.trim().toLowerCase());if(!same)ST.cats.splice(Math.min(+i,ST.cats.length),0,k);had.forEach(r=>{if(!r[3])r[3]=(same||k).n})})});
-$("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
+$("addcat").onclick=()=>{let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:catColor(ST.cats),d:0});catUI();rows();draw()};
 
 function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("ln").value=ST.ln;$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
  const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k];logoUI();brandUI()}
