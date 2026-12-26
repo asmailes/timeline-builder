@@ -775,31 +775,37 @@ function openWs(btn){closeWs();const row=ST.rows[+btn.dataset.ws],el=document.cr
 document.addEventListener("mousedown",e=>{if(WP&&!WP.contains(e.target)&&!$("rep").contains(e.target))closeWs()});
 
 // Spreadsheet columns: template heading, then the headings recognized when a pasted table includes its header row.
-const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(start|start date|date)$/i],["End date (optional)",/^(end|end date|finish|finish date)( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
-// Column position for each COLS entry if this row is a header (it must name the event and start columns), else null.
-function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));return m[0]>=0&&m[1]>=0?m:null}
+const COLS=[["Event",/^(event|task|milestone|activity|name)( name)?$/i],["Start date",/^(date|(start|begin|from)( date)?)$/i],["End date (optional)",/^(end|finish|due|deadline|until|to)( date)?( \(optional\))?$/i],["Status",/^(status|category)$/i],["Workstreams",/^work ?-?streams?$/i]];
+// Column position for each COLS entry if this row is a header, else null. It must name the event and a date. With only an end or due date, each event is that one day.
+function headerMap(cells){const m=COLS.map(([,re])=>cells.findIndex(x=>re.test(x.trim())));if(m[1]<0){m[1]=m[2];m[2]=-1}return m[0]>=0&&m[1]>=0?m:null}
 // The current events, or example rows when the list is empty. All events are included, even ones a workstream filter is hiding.
 const cellD=r=>{const t=TM()?rowT(r):["",""],d=r[2]||(t[1]?r[1]:"");return[r[1]+(r[1]&&t[0]?" "+t[0]:""),d+(d&&t[1]?" "+t[1]:"")]};
 function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},st=i=>(ST.cats[Math.min(i,ST.cats.length-1)]||{n:""}).n,q=v=>/[",]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
  const data=ST.rows.length?ST.rows:[["Example milestone",day(-14),"",st(0),["Operations"]],["Example phase",day(7),day(49),st(1),["Operations","Integrations"]],["Example launch",day(63),"",st(2),[]]];
  return "\ufeff"+[COLS.map(k=>k[0]),...data.map(r=>[r[0],...cellD(r),r[3],(r[4]||[]).join(", ")])].map(r=>r.map(v=>q(String(v||"").replace(/\s+/g," "))).join(",")).join("\r\n")+"\r\n"}
 
-// Reads pasted rows without changing the timeline: the events, any new categories they need, and how many rows had no name or readable start date.
+// Reads pasted rows without changing the timeline: the events, any new categories they need, how many rows had no name or readable start date,
+// the columns that weren't used, and any text without a heading that was taken as a new status (guess: its column and the names).
 function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
  // One date like 25/12/2026 shows the whole paste puts the day first, unless another can only be month first.
  const nums=lines.flat().map(x=>x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}\b/)).filter(Boolean),dayFirst=nums.some(m=>+m[1]>12)&&!nums.some(m=>+m[2]>12),rd=x=>pd(x,dayFirst);
  const find=n=>[...ST.cats,...cats].find(k=>k.n.toLowerCase()===n.toLowerCase());
+ const extra=new Set(),guess={cols:new Set(),names:new Set()};
  const addCat=n=>{const k=find(n);if(k)return k.n;cats.push({n,c:palette[(ST.cats.length+cats.length)%palette.length],d:0});return n};
  const read=hm?cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":cells[i]||""),da=rd(a),db=rd(b);return l&&da?setT([l,iso(da),db?iso(db):"",s&&!skip.test(s)?addCat(s):"",wsClean(w)],pt(a),pt(b)):null}
  :cells=>{
   // Five or more columns in the standard order: the fifth is the workstreams.
-  let ws=[];if(cells.length>4&&cells[0]&&rd(cells[1])&&(!cells[2]||rd(cells[2]))){ws=skip.test(cells[4])?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
-  const dates=[],times=[],txt=[];let status="";cells.forEach(x=>{if(!x||skip.test(x))return;const k=find(x),d=k?null:rd(x);if(k)status=k.n;else if(d){dates.push(iso(d));times.push(pt(x))}else txt.push(x)});
+  let ws=[];const over=cells.slice(5).flatMap((x,i)=>x?[i+5]:[]);if(cells.length>4&&cells[0]&&rd(cells[1])&&(!cells[2]||rd(cells[2]))){ws=skip.test(cells[4])?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
+  const dates=[],times=[],txt=[],at=[];let status="";cells.forEach((x,i)=>{if(!x||skip.test(x))return;const k=find(x),d=k?null:rd(x);if(k)status=k.n;else if(d){dates.push(iso(d));times.push(pt(x))}else{txt.push(x);at.push(i)}});
   if(!txt[0]||!dates[0])return null;
-  if(!status&&txt[1]&&txt[1].length<30)status=addCat(txt[1]);
+  const isNew=!status&&txt[1]&&txt[1].length<30;if(isNew){status=addCat(txt[1]);guess.cols.add(at[1]);guess.names.add(status)}
+  new Set([...at.slice(isNew?2:1),...over]).forEach(i=>extra.add(i));
   return setT([txt[0],dates[0],dates[1]||"",status,ws],times[0],times[1]||"")};
  const body=hm?lines.slice(1):lines,rows=body.map(read).filter(Boolean);
- return{rows,cats,skipped:body.length-rows.length}}
+ // Later rows find a status an earlier one added, so its column counts as used.
+ guess.cols.forEach(i=>extra.delete(i));
+ const unused=hm?lines[0].flatMap((h,i)=>h&&!hm.includes(i)&&body.some(c=>c[i])?[h]:[]):[...extra].sort((a,b)=>a-b).map(i=>"column "+(i+1));
+ return{rows,cats,skipped:body.length-rows.length,unused,guess:guess.names.size?{cols:[...guess.cols].map(i=>i+1),names:[...guess.names]}:null}}
 
 // While a category is being renamed, its events are remembered here, so passing through another name (or none) doesn't mix them up.
 let REN=null;
@@ -848,10 +854,16 @@ $("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(span(a).a||0)-(span(b).a||0));rows();draw()};
 $("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;ST.rows=[];rows();draw()};
 // Adds pasted rows, or puts them in place of the current events after asking. The untouched example is replaced without asking.
+// Up to three names, then how many more.
+const few=l=>l.slice(0,3).join(", ")+(l.length>3?` and ${l.length-3} more`:"");
+// The example's title and subtitle go when its events do. A title someone typed stays.
+function dropExampleTitle(app){const ex=JSON.parse(EXAMPLE_RAW),names=ex.rows.map(r=>r[0]);if(ST.rows.length&&(app||!ST.rows.some(r=>names.includes(r[0]))))return;
+ if(ST.title===ex.title)ST.title="";if(/^Key milestones, \d{4}(–\d{4})?$/.test(ST.sub))ST.sub="";$("title").value=ST.title;$("sub").value=ST.sub}
 async function takeRows(p,app){const n=p.rows.length,s=p.skipped,left=s?` Skipped ${s} row${s===1?"":"s"} without a name or a readable start date.`:"";
  if(!n){note("No rows found. Each row needs an event name and a date.");return}
  if(!app&&!FRESH&&ST.rows.length&&!await askEvents(`Replace all events with ${n} pasted row${n===1?"":"s"}?`,"Replace all events")){note("Your events weren't changed. To keep them and add rows, use Import from a spreadsheet, then Add to events.");return}
- WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":""))}
+ const g=p.guess,read=(p.unused.length?` Not used: ${few(p.unused)}.`:"")+(g?` Read column ${g.cols.join(" and ")} as Status: ${few(g.names)}. Add a heading row to change that.`:"");
+ dropExampleTitle(app);WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left+read+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":""))}
 const doPaste=app=>takeRows(parseText($("paste").value),app);
 $("tpl").onclick=()=>save_(dlName("events","csv"),new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
