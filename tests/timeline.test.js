@@ -667,3 +667,64 @@ test("chart editing: times can be changed in the popup when hours and minutes ar
   assert.equal(await box.locator(".tm").count(), 0);
   assert.deepEqual(p.errors, []);
 });
+
+const said = p => p.locator("#msg").textContent();
+const importRows = async (p, text, button = "#pbtn") => { await p.evaluate(([t, b]) => { $("paste").value = t; $(b.slice(1)).click(); }, [text, button]); };
+const events = p => p.evaluate(() => ST.rows.map(r => r.slice(0, 4)));
+
+test("import: common names for the end date are read, and a lone due date is the event's day", async () => {
+  const p = await open(), parse = t => p.evaluate(t => parseText(t).rows.map(r => r.slice(0, 3)), t);
+  for (const h of ["End", "Finish date", "Due", "Due date", "DEADLINE", "Until", "To", "End date (optional)"]) assert.deepEqual(await parse(`Task\tStart date\t${h}\nPlan\t2027-01-04\t2027-02-01`), [["Plan", "2027-01-04", "2027-02-01"]], h);
+  for (const h of ["Begin date", "From", "Date"]) assert.deepEqual(await parse(`Task\t${h}\nPlan\t2027-01-04`), [["Plan", "2027-01-04", ""]], h);
+  await importRows(p, "Task\tDue date\tOwner\nPlan\t2027-02-01\tPriya");
+  assert.deepEqual(await events(p), [["Plan", "2027-02-01", "", ""]]);
+  assert.equal(await said(p), "Loaded 1 row. Not used: Owner.");
+});
+
+test("import: says which columns weren't used", async () => {
+  const p = await open();
+  await importRows(p, "Task\tStart\tOwner\tCost\tNotes\tRisk\tEmpty\tStatus\nPlan\t2027-01-04\tPriya\t5\tx\tlow\t\tDone\nWaiting\tTBC");
+  assert.equal(await said(p), "Loaded 1 row. Skipped 1 row without a name or a readable start date. Not used: Owner, Cost, Notes and 1 more.");
+  assert.equal(await p.evaluate(() => ST.cats.length), 3);
+});
+
+test("import: without headings, says which column was read as a new status", async () => {
+  const p = await open();
+  await importRows(p, "Plan\t2027-01-04\t2027-02-01\tPriya\nBuild\t2027-02-02\t2027-04-01\tTom\nTest\t2027-04-02\t\tPriya");
+  assert.equal(await said(p), "Loaded 3 rows. Read column 4 as Status: Priya, Tom. Add a heading row to change that.");
+  const q = await open();
+  await importRows(q, "Plan\t2027-01-04\t2027-02-01\tDone\tOps\tPriya\nBuild\t2027-02-02\t\tPlanned\tLegal");
+  assert.equal(await said(q), "Loaded 2 rows. Not used: column 6.");
+  const r = await open();
+  await importRows(r, "Plan\t2027-01-04\t2027-02-01\tDone\tOps\nBuild\t2027-02-02\t\tPlanned");
+  assert.equal(await said(r), "Loaded 2 rows.");
+});
+
+test("import: the example's title goes with its events, and a typed title stays", async () => {
+  const titles = p => p.evaluate(() => [ST.title, ST.sub, $("title").value, $("sub").value]), row = "Plan\t2027-01-04";
+  let p = await open();
+  await importRows(p, row);
+  assert.deepEqual(await titles(p), ["", "", "", ""]);
+  assert.ok(!/Project timeline|Key milestones/.test(await p.evaluate(() => build())));
+  p = await open();
+  await p.locator('[data-view="gantt"]').click(); // the example is no longer untouched, so this one asks
+  await importRows(p, row);
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.rows.length === 1);
+  assert.deepEqual(await titles(p), ["", "", "", ""]);
+  p = await open();
+  const before = await titles(p);
+  await importRows(p, row, "#pabtn");
+  assert.deepEqual(await titles(p), before, "adding to the example keeps its title");
+  p = await open();
+  await edit(p);
+  await importRows(p, row);
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.rows.length === 1);
+  assert.deepEqual((await titles(p)).filter((_, i) => i % 2 === 0), ["My own plan", "My own plan"]);
+  p = await open(JSON.stringify({ title: "Project timeline", sub: "Our year", rows: [["Mine", "2026-01-01", "", "", []]] }));
+  await importRows(p, row);
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.rows[0][0] === "Plan");
+  assert.deepEqual((await titles(p)).slice(0, 2), ["Project timeline", "Our year"]);
+});
