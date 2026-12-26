@@ -864,3 +864,27 @@ test("the compact event list and the chart fit without cutting anything off", as
   await p.setViewportSize({ width: 1024, height: 768 });
   assert.equal(await p.evaluate(() => stage.scrollWidth - stage.clientWidth), 0);
 });
+
+test("phone: Edit and Preview take turns, keep their place, and messages show in both", async () => {
+  // Clicks at a point, because locator.click() scrolls the page first.
+  const p = await open(), pane = n => ({ click: async () => { const b = await p.locator(`[data-pane=${n}]`).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); }, getAttribute: a => p.locator(`[data-pane=${n}]`).getAttribute(a) }), shown = s => p.locator(s).isVisible();
+  assert.equal(await shown(".pane"), false, "not on a computer");
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert.deepEqual([await shown("aside"), await shown("#stage")], [true, false]);
+  await p.locator("#rows [data-del]").nth(6).scrollIntoViewIfNeeded();
+  await p.locator("#rows [data-del]").nth(6).click();
+  assert.equal(await undoBtn(p).isVisible(), true);
+  const y = await p.evaluate(() => scrollY);
+  assert.ok(y > 300);
+  await pane("preview").click();
+  assert.deepEqual([await shown("aside"), await shown("#stage"), await shown("#e_png"), await undoBtn(p).isVisible()], [false, true, true, true]);
+  const box = await p.locator("#stage").boundingBox();
+  assert.ok(box.y > 0 && box.y + box.height < 844, "the picture is in sight");
+  assert.equal(await pane("preview").getAttribute("aria-pressed"), "true");
+  await pane("edit").click();
+  assert.equal(await p.evaluate(() => scrollY), y);
+  await pane("preview").click();
+  await p.setViewportSize({ width: 1280, height: 800 });
+  assert.deepEqual([await shown("aside"), await shown("#stage")], [true, true]);
+  assert.deepEqual(p.errors, []);
+});
