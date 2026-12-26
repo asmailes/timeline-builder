@@ -99,7 +99,7 @@ p.cap{margin-top:20px;max-width:70ch}
 #msg.un{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;width:fit-content;max-width:100%;position:sticky;bottom:49px;z-index:15;padding:6px 8px 6px 14px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);overflow-wrap:anywhere}
 #msg.un button{border-radius:999px;padding:4px 14px;border-color:var(--ln)}
 @media(max-width:900px){#msg.un{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;justify-content:space-between;z-index:35}#msg.un button{min-height:44px}}
-@media(min-width:901px){#stage svg{min-width:0}}
+@media(min-width:641px){#stage svg{min-width:0}}
 @media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 .wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
 .wen{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;padding:3px 4px}.wen .x{min-height:32px}.wer{margin:6px 4px 2px;font-size:12px;color:var(--bad)}.wer:empty{display:none}
@@ -220,6 +220,15 @@ summary{font:700 17px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 .axh .axrail ol{width:max-content;min-width:100%}
 .axh .axrail li:first-child{margin-left:4px}
 @media(max-width:640px){.axh{flex-wrap:wrap}.axh .axrail{order:3;flex-basis:100%;padding:2px 0 4px}}
+
+/* Phones and tablets: the panel and the preview take turns, and the switch stays in view. Messages show in both. */
+.pane{display:none}
+@media(max-width:900px){html{scroll-padding-top:calc(58px + env(safe-area-inset-top,0px))}
+ body{grid-template-rows:auto auto minmax(0,1fr) auto auto}body.pv{grid-template-rows:auto auto minmax(0,1fr) auto}
+ .pane{grid-column:1/-1;display:block;position:sticky;top:env(safe-area-inset-top,0px);z-index:25;padding:8px 16px;background:var(--pn);border-bottom:1px solid var(--bd)}
+ .pane .seg{display:flex;max-width:360px;margin:0 auto;overflow:visible}.pane .seg button{flex:1;position:relative}.pane .seg button::before{content:"";position:absolute;inset:-5px 0}
+ aside{border-bottom:0}body.pv aside{display:none}
+ body:not(.pv) main{padding:0}body:not(.pv) main>:not(#msg){display:none}body:not(.pv) #msg{min-height:0;margin:0}body:not(.pv) #msg:not(.un){margin:0 16px}body:not(.pv) #msg:not(:empty,.un){padding-bottom:12px}}
 </style><link rel="canonical" href="https://axlepm.com/timeline">
 <script>
 /* One-time handoff of work saved at the old address (timeline.axlepm.com). Browsers keep storage per address,
@@ -262,6 +271,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
   <div class="axtip" id="axtip" role="status" hidden></div>
  </div>
 </header>
+<div class="pane"><div class="seg" role="group" aria-label="Show"><button type="button" data-pane="edit" aria-pressed="true">Edit</button><button type="button" data-pane="preview" aria-pressed="false">Preview</button></div></div>
 
 <aside>
 <div class="top"><h1>Roadmap</h1><div class="fm" id="fm"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fmm">File</button><div role="menu" id="fmm" aria-label="File" hidden><button type="button" role="menuitem" id="op">Import a file…<small>A .json file saved from Roadmap</small></button><button type="button" role="menuitem" id="sv">Save to a file<small>A .json file to keep a copy or move to another computer</small></button><button type="button" role="menuitem" id="imo">Paste from a spreadsheet…<small>Rows from Excel or Google Sheets</small></button><button type="button" role="menuitem" id="pko">Use a project key…<small>Text to copy, or to paste and restore a timeline</small></button></div></div><input type="file" id="fi" accept=".json,application/json" aria-label="Roadmap file" hidden></div>
@@ -972,6 +982,12 @@ $("e_png").onclick=()=>{const s=sized(),m=s.match(/viewBox="0 0 1200 (\d+)"/),h=
  img.onload=()=>{const cv=document.createElement("canvas");cv.width=2400;cv.height=h*2;const x=cv.getContext("2d");x.drawImage(img,0,0,2400,h*2);cv.toBlob(b=>b?save_(picName("png"),b):note("Could not create PNG."),"image/png")};
  img.onerror=()=>note("Could not create PNG.");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)};
 
+// Edit and Preview on small screens. Each one keeps its place on the page.
+const PANE={edit:null,preview:null};
+document.querySelector(".pane").onclick=e=>{const b=e.target.closest("[data-pane]");if(!b||b.getAttribute("aria-pressed")==="true")return;
+ const to=b.dataset.pane,from=to==="edit"?"preview":"edit",y=scrollY;PANE[from]=y;closeCal();closeFonts();closeWs();closeLane();closeEv();
+ document.body.classList.toggle("pv",to==="preview");document.querySelectorAll("[data-pane]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ scrollTo(0,PANE[to]??Math.min(y,document.querySelector(".axh").offsetHeight))};
 function seg(){document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===ST.view))}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;$("view").value=ST.view;seg();draw();note(ST.view==="lanes"&&!wsList().length?"Give your events workstreams in the Events list to split the timeline into lanes.":"")});
 if(FRESH)useBrand(savedBrand());
