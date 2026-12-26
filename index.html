@@ -93,6 +93,10 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 #stage svg{display:block;width:100%;height:auto;min-width:760px}
 p.cap{margin-top:20px;max-width:70ch}
 #msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
+/* While a message offers Undo it stays in sight: above the footer on a computer, at the bottom of the screen on a phone. */
+#msg.un{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;width:fit-content;max-width:100%;position:sticky;bottom:49px;z-index:15;padding:6px 8px 6px 14px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);overflow-wrap:anywhere}
+#msg.un button{border-radius:999px;padding:4px 14px;border-color:light-dark(#8a8470,#5d6b88)}
+@media(max-width:900px){#msg.un{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;justify-content:space-between;z-index:35}#msg.un button{min-height:44px}}
 @media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 .wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
 .wen{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;padding:3px 4px}.wen .x{min-height:32px}.wer{margin:6px 4px 2px;font-size:12px;color:var(--bad)}.wer:empty{display:none}
@@ -481,7 +485,9 @@ function wsRename(w,to){const k=w.toLowerCase(),n=to.trim(),nk=n.toLowerCase();i
 // Takes a workstream off every event, after asking. The events stay.
 async function wsDelete(w){const k=w.toLowerCase(),has=r=>rws(r).some(x=>x.toLowerCase()===k),n=ST.rows.filter(has).length;
  if(!await ask(`Delete the ${w} workstream?`,n===1?"The 1 event in it stays on your timeline, without this workstream.":`The ${n} events in it stay on your timeline, without this workstream.`,"Delete workstream"))return false;
- ST.rows.filter(has).forEach(r=>{r[4]=rws(r).filter(x=>x.toLowerCase()!==k)});delete ST.wc[k];wsButtons();draw();note(`Deleted the ${w} workstream.`);return true}
+ const was=ST.rows.filter(has).map(r=>[r,r[4]]),color=ST.wc[k];was.forEach(([r])=>{r[4]=rws(r).filter(x=>x.toLowerCase()!==k)});delete ST.wc[k];wsButtons();draw();const now=was.map(([r])=>r[4]);
+ // Events whose workstreams changed since then keep the change and get this one back too.
+ undoable(`Deleted the ${w} workstream.`,()=>{was.forEach(([r,l],i)=>{r[4]=r[4]===now[i]?l:has(r)?r[4]:rws(r).concat(w)});if(color!=null&&ST.wc[k]==null)ST.wc[k]=color});return true}
 // Filter: null shows everything, "" shows events with no workstream. Not saved, so a reopened timeline is always complete.
 let WF=null;
 const wsHit=(r,w)=>w===null||(w===""?!rws(r).length:rws(r).includes(w));
@@ -816,7 +822,9 @@ function renameCat(n){REN.k.n=n;REN.rows.forEach(r=>{r[3]=n});rows()}
 $("cats").addEventListener("focusout",e=>{const t=e.target;if(!REN||t.dataset.f!=="n"||ST.cats[+t.dataset.k]!==REN.k)return;const n=t.value.trim(),used=ST.cats.some(k=>k!==REN.k&&k.n.trim().toLowerCase()===n.toLowerCase()),to=!n||used?REN.was:n;
  if(to!==REN.k.n){t.value=to;renameCat(to);draw()}
  if(!n||used)note(used?`There's already a category called ${n}, so the name wasn't changed.`:"A category needs a name, so it wasn't changed.");REN=null});
-$("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const n=ST.cats[+i].n;ST.cats.splice(+i,1);ST.rows.forEach(r=>{if(r[3]===n)r[3]=""});catUI();rows();draw()});
+$("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||ST.cats.length<2)return;const[k]=ST.cats.splice(+i,1),had=ST.rows.filter(r=>r[3]===k.n),n=had.length;had.forEach(r=>{r[3]=""});catUI();rows();draw();
+ // Events given another status since then keep it.
+ undoable(`Deleted the ${k.n} category.`+(n?` ${n} event${n===1?"":"s"} changed to Auto.`:""),()=>{const same=ST.cats.find(q=>q.n.trim().toLowerCase()===k.n.trim().toLowerCase());if(!same)ST.cats.splice(Math.min(+i,ST.cats.length),0,k);had.forEach(r=>{if(!r[3])r[3]=(same||k).n})})});
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
 function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
@@ -849,10 +857,15 @@ $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-ws]");if(
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;openCal(b,b.parentNode.querySelector("[data-j]"))});
 $("rows").addEventListener("change",e=>{const t=e.target;if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
 $("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const p=parseText(t);if(p.rows.length){e.preventDefault();takeRows(p,false)}});
-$("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;ST.rows.splice(+i,1);rows();draw()});
+$("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;const[r]=ST.rows.splice(+i,1),k=ST.cats.find(k=>k.n===r[3]);rows();draw();
+ // The next event's delete button takes the focus, so the keyboard keeps its place.
+ (document.querySelector(`#rows [data-del="${Math.min(+i,ST.rows.length-1)}"]`)||$("add")).focus({preventScroll:true});
+ // Its status may have been renamed by the time it comes back.
+ undoable(`Deleted “${r[0]||"Untitled event"}”.`,()=>{if(k&&ST.cats.includes(k))r[3]=k.n;const at=Math.min(+i,ST.rows.length);ST.rows.splice(at,0,r);return()=>document.querySelector(`#rows [data-del="${at}"]`)})});
 $("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]]);rows();draw()};
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(span(a).a||0)-(span(b).a||0));rows();draw()};
-$("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;ST.rows=[];rows();draw()};
+$("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;const was=ST.rows,n=was.length;ST.rows=[];rows();draw();
+ undoable(`Cleared ${n} event${n===1?"":"s"}.`,()=>{ST.rows=was.concat(ST.rows)})};
 // Adds pasted rows, or puts them in place of the current events after asking. The untouched example is replaced without asking.
 // Up to three names, then how many more.
 const few=l=>l.slice(0,3).join(", ")+(l.length>3?` and ${l.length-3} more`:"");
@@ -863,13 +876,24 @@ async function takeRows(p,app){const n=p.rows.length,s=p.skipped,left=s?` Skippe
  if(!n){note("No rows found. Each row needs an event name and a date.");return}
  if(!app&&!FRESH&&ST.rows.length&&!await askEvents(`Replace all events with ${n} pasted row${n===1?"":"s"}?`,"Replace all events")){note("Your events weren't changed. To keep them and add rows, use Import from a spreadsheet, then Add to events.");return}
  const g=p.guess,read=(p.unused.length?` Not used: ${few(p.unused)}.`:"")+(g?` Read column ${g.cols.join(" and ")} as Status: ${few(g.names)}. Add a heading row to change that.`:"");
- dropExampleTitle(app);WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left+read+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":""))}
+ noUndo();dropExampleTitle(app);WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left+read+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":""))}
 const doPaste=app=>takeRows(parseText($("paste").value),app);
 $("tpl").onclick=()=>save_(dlName("events","csv"),new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 // Pasted rows that name workstreams turn them on, so nothing pasted is hidden.
 function wsShow(l){if(l.some(r=>rws(r).length))ST.ws="1"}
-function note(t){$("msg").textContent=t}
+let UNT=0;
+function note(t){clearTimeout(UNT);$("msg").classList.remove("un");$("msg").textContent=t}
+// Deletions that can be undone, newest last. Each one puts back only what it removed, so later edits are kept.
+const UNDO=[];
+function undoable(text,back){UNDO.push({text,back});if(UNDO.length>50)UNDO.shift();note(text+" ");const m=$("msg"),b=document.createElement("button");b.type="button";b.textContent="Undo";b.onclick=undo;m.classList.add("un");m.append(b);
+ // The message goes after 20 seconds, unless someone is on its button. Ctrl+Z still works after that.
+ const hide=()=>{if(m.contains(document.activeElement)||m.matches(":hover"))UNT=setTimeout(hide,5000);else note("")};UNT=setTimeout(hide,20000)}
+function undo(){const u=UNDO.pop();if(!u)return;const el=u.back();catUI();rows();draw();note("Undone: "+u.text);if(document.activeElement===document.body){const t=el&&el()||$("add");t.focus({preventScroll:!el})}}
+// A different timeline has nothing to undo.
+function noUndo(){UNDO.length=0;if($("msg").classList.contains("un"))note("")}
+// In a text field, Ctrl+Z is left to undo the typing there.
+document.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=="z"||!UNDO.length||$("rep").open||e.target.matches("textarea,input:not([type=checkbox],[type=color],[type=file])"))return;e.preventDefault();undo()});
 function pnote(t){$("pmsg").textContent=t}
 
 function sized(){const s=build(),m=s.match(/viewBox="0 0 1200 (\d+)"/);return s.replace("<svg ",`<svg width="1200" height="${m?m[1]:600}" `)}
@@ -890,10 +914,13 @@ async function save_(name,blob){let d=null;try{d=await claude.use("downloads")}c
  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();note("Downloaded "+name)}catch(e){note("Downloads aren't available here.")}}
 // The logo is left out of keys: it would make them too long to paste. Project files keep it.
 const enc=()=>"TL1:"+btoa(unescape(encodeURIComponent(JSON.stringify({...ST,logo:undefined}))));
-function load(o){takeProject(o);WF=null;wsTidy();sync();rows();draw()}
+function load(o){noUndo();takeProject(o);WF=null;wsTidy();sync();rows();draw()}
 // A page dialog, because confirm() is blocked in some embedded views.
 function ask(h,t,yes){const d=$("rep");$("rep_h").textContent=h;$("rep_t").textContent=t;$("rep_y").textContent=yes;
- d.returnValue="";d.showModal();return new Promise(ok=>d.addEventListener("close",()=>ok(d.returnValue==="yes"),{once:true}))}
+ d.returnValue="";d.showModal();return new Promise(ok=>ASKS.push(ok))}
+// A closed dialog reports it a moment later. Answers go to the questions in order, so one asked in that moment isn't taken as answered.
+const ASKS=[];
+$("rep").addEventListener("close",e=>{const ok=ASKS.shift();if(ok)ok(!ASKS.length&&e.target.returnValue==="yes")});
 const askEvents=(h,yes)=>{const n=ST.rows.length;return ask(h,`“${ST.title||"Untitled"}” has ${n} event${n===1?"":"s"}. To keep a copy, cancel and choose Save to a file in the File menu first.`,yes)};
 async function openProject(text,done,bad){let o=null;try{o=JSON.parse(text())}catch(x){}
  if(!o||!Array.isArray(o.rows)){pnote(bad);return}
