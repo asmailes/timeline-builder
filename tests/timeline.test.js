@@ -534,6 +534,45 @@ test("File menu: works from the keyboard, saves a file, and leads to the spreads
   assert.deepEqual(p.errors, []);
 });
 
+const TIMED = { title: "Summit", view: "gantt", tm: "1", ws: "0", rows: [["Doors", "2027-03-11", "", "Planned", [], 0, ["08:00", ""]], ["Keynote", "2027-03-11", "", "Planned", [], 0, ["09:00", "10:15"]], ["Lunch", "2027-03-11", "", "Planned", [], 0, ["11:45", "13:00"]]] };
+
+test("hours and minutes show on the chart when on, and come back after being off", async () => {
+  const p = await open(JSON.stringify(TIMED)), chart = () => p.locator("#stage").textContent();
+  assert.match(await chart(), /9:00 – 10:15 AM/);
+  assert.match(await chart(), /11:45 AM – 1:00 PM/);
+  assert.match(await chart(), /9 AM|9:00 AM/);
+  await p.locator("#tmw").uncheck();
+  assert.equal(await p.locator("#rows .tm").count(), 0);
+  assert.doesNotMatch(await chart(), /AM|PM/);
+  assert.match(await chart(), /Mar 11, 2027/);
+  await p.locator('#rows [data-i="1"][data-j="1"]').fill("2027-03-12");
+  await p.locator("#tmw").check();
+  assert.match(await chart(), /Mar 12, 9:00 – 10:15 AM/);
+  assert.deepEqual(p.errors, []);
+});
+
+test("times are typed in, saved, checked and cleared", async () => {
+  const p = await open(JSON.stringify({ ...TIMED, tm: "0", rows: [["Bake", "2027-03-11", "", "", []]] }));
+  await p.locator("#tmw").check();
+  await p.locator('[data-t="0"]').fill("22:00"); await p.locator('[data-t="1"]').fill("23:30");
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem("tl-v2")).rows[0].slice(5)), [0, ["22:00", "23:30"]]);
+  await p.locator('[data-t="1"]').fill("01:00");
+  assert.match(await p.locator("#rmsg").textContent(), /before the start/);
+  await p.locator('[data-j="2"]').fill("2027-03-12");
+  assert.equal(await p.locator("#rmsg").isHidden(), true);
+  assert.match(await p.locator("#stage").textContent(), /Mar 11, 10:00 PM – Mar 12, 1:00 AM/);
+  await p.locator('[data-t="0"]').fill(""); await p.locator('[data-t="1"]').fill("");
+  assert.equal(await p.evaluate(() => ST.rows[0].length), 5);
+});
+
+test("times in pasted rows are read, and midnight on a plain date is ignored", async () => {
+  const p = await open(JSON.stringify(TIMED));
+  assert.deepEqual(await p.evaluate(() => ["1/12/2026 9:30 AM", "2026-01-12T14:05:00Z", "2026-01-12 00:00:00", "12:15 am", "2026-01-12", "Room 9:75"].map(pt)), ["09:30", "14:05", "", "00:15", "", ""]);
+  assert.deepEqual(await p.evaluate(() => parseText("Event\tStart\tEnd\nTalk\t1/12/2026 9:30\t10:15\nTrip\t1/13/2026 0:00\t").rows.map(r => r.slice(1))), [["2026-01-12", "", "", [], 0, ["09:30", "10:15"]], ["2026-01-13", "", "", []]]);
+  const csv = await p.evaluate(() => templateCsv());
+  assert.match(csv, /Keynote,2027-03-11 09:00,2027-03-11 10:15/);
+});
+
 const ev = (p, name) => p.locator(`#stage [data-ev][aria-label^="Edit ${name},"]`).first();
 const row = (p, name) => p.evaluate(n => ST.rows.find(r => r[0] === n), name);
 const PLAN = JSON.stringify({ rows: [["Kickoff", "2026-01-12", "", "Done", ["Ops"]], ["Build", "2026-02-02", "2026-04-15", "Planned", ["Ops", "Legal"]], ["Review", "2026-05-01", "2026-05-20", "Planned", ["Legal"]]], view: "gantt", title: "Plan" });
@@ -608,4 +647,23 @@ test("chart editing: downloads have no click layer", async () => {
     assert.ok(await p.locator("#stage [data-ev]").count() >= 3);
     assert.ok(!/data-ev|transparent/.test(await p.evaluate(() => svgText() + build())), v);
   }
+});
+
+test("chart editing: times can be changed in the popup when hours and minutes are on", async () => {
+  const p = await open(JSON.stringify(TIMED)), box = p.getByRole("dialog");
+  await ev(p, "Keynote").locator("rect").last().click();
+  await box.getByLabel("End time").fill("10:45");
+  assert.deepEqual((await row(p, "Keynote"))[6], ["09:00", "10:45"]);
+  assert.equal(await p.locator('#rows [data-i="1"][data-t="1"]').inputValue(), "10:45", "the list follows");
+  assert.match(await p.locator("#stage").textContent(), /9:00 – 10:45 AM/);
+  await box.getByLabel("End time").fill("08:00");
+  assert.match(await box.locator(".wer").textContent(), /end is before the start/);
+  await box.getByLabel("End time").fill("11:00");
+  assert.equal(await box.locator(".wer").textContent(), "");
+  await p.keyboard.press("Escape");
+  assert.match(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), /9:00 AM to Mar 11, 2027 11:00 AM/);
+  await p.locator("#tmw").uncheck();
+  await ev(p, "Keynote").locator("rect").first().click();
+  assert.equal(await box.locator(".tm").count(), 0);
+  assert.deepEqual(p.errors, []);
 });
