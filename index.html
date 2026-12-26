@@ -28,7 +28,7 @@ label{display:block;font-size:14px;line-height:20px;color:var(--mu);margin:12px 
 input,select,textarea,button{font:inherit;color:var(--tx);background:var(--fld);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-width:0;transition:border-color .12s,background .12s}
 input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--ln))}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-color:var(--ac)}
-.sb :is(input:not([type=checkbox]),select,.fbtn),.fsel .fbtn{font-size:15px;line-height:22px}.sb :is(input:not([type=checkbox]),select,.fbtn){min-height:40px}.sb .g3 select{width:100%}
+.sb :is(input:not([type=checkbox]),select,.fbtn),.fsel .fbtn{font-size:15px;line-height:22px}.sb :is(input:not([type=checkbox]),select,.fbtn){min-height:40px}.sb :is(.g2,.g3) select{width:100%}
 input[type=color]{padding:3px;height:40px;width:100%;cursor:pointer}
 input[type=checkbox]{accent-color:var(--ac);width:15px;height:15px}
 button{cursor:pointer;font-weight:500;border-radius:999px}
@@ -284,11 +284,12 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <textarea id="key" placeholder="TL1:…" style="height:60px"></textarea>
 <div class="bar"><button type="button" id="gk">Get key</button><button type="button" id="lk">Load key</button></div></details>
 <div id="pmsg" role="status"></div></div>
-<details class="sec" open><summary><h2>Layout</h2></summary><div class="sb"><div class="g3">
+<details class="sec" open><summary><h2>Layout</h2></summary><div class="sb"><div class="g2" id="lays">
 
 <div><label for="scale">Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
 <div><label for="today">Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
 <div id="spreadf"><label for="spread">Crowded events</label><select id="spread"><option value="0">Standard</option><option value="1">Spread out</option></select></div>
+<div id="lnf"><label for="ln">Line thickness</label><select id="ln"><option value="thin">Thin</option><option value="thick">Thick</option></select></div>
 <div id="fzf" hidden><label for="fz">Text size</label><select id="fz"><option value="11">Small</option><option value="13">Standard</option><option value="15">Large</option><option value="17">Extra large</option></select></div>
 </div>
 <div class="g2"><div><label for="title">Title</label><input id="title"></div><div><label for="sub">Subtitle</label><input id="sub"></div></div>
@@ -359,7 +360,7 @@ function openFonts(btn){const was=FPB===btn;closeFonts();if(was)return;const k=b
 document.addEventListener("mousedown",e=>{if(FP&&!FP.contains(e.target)&&!e.target.closest(".fbtn"))closeFonts()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&FP)closeFonts()});
 const PRESETS={"Brand":["#1B2A4A","#F2B04A","#96590A","#5A6478","#5A6478","#FFFFFF","#F6F2EA"],"Slate & blue":["#1f3a5f","#2e8b57","#2456d6","#d98a1f","#1b2230","#ffffff"],"Forest":["#1e4d3a","#1e4d3a","#4a8f6a","#c28a2c","#17231d","#fbfaf6"],"Plum":["#4b2a63","#4b2a63","#9a5fc4","#e0703a","#231729","#ffffff"],"Mono":["#222222","#222222","#777777","#aaaaaa","#222222","#ffffff"]};
-const ST={font:"Arial",font2:"Georgia",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",fz:"13",ws:"1",wc:{},tm:"0",rst:"",ret:"",
+const ST={font:"Arial",font2:"Arial",rs:"",re:"",cats:[{n:"Done",c:"#F2B04A",d:0},{n:"Planned",c:"#96590A",d:0},{n:"Expected",c:"#5A6478",d:1}],title:"Project timeline",sub:"Key milestones, 2026",view:"line",scale:"auto",today:"1",spread:"0",ln:"thin",fz:"13",ws:"1",wc:{},tm:"0",rst:"",ret:"",
  c:{pri:"#1B2A4A",done:"#F2B04A",plan:"#96590A",exp:"#5A6478",tx:"#5A6478",bg:"#FFFFFF",alt:"#F6F2EA"},
  rows:[["Kickoff","2026-01-12","","Done",["Operations"]],["Discovery","2026-01-19","2026-02-27","Done",["Operations","Design"]],["Contract signed","2026-02-13","","Done",["Legal"]],["Design sign-off","2026-03-20","","Done",["Design"]],["Build phase","2026-03-23","2026-07-31","Planned",["Integrations"]],["Privacy review","2026-05-11","2026-06-05","Planned",["Legal"]],["Pilot launch","2026-06-22","","Planned",["Operations","Integrations"]],["Staff training","2026-08-03","2026-08-28","Planned",["Operations"]],["Full rollout","2026-09-14","2026-10-30","Expected",["Operations","Integrations"]],["Project close","2026-12-11","","Expected",["Operations"]]]};
 // The example's dates above are written for April 2026. EXAMPLE_NOW moves them to the current month, in whole weeks so weekdays and durations stay the same.
@@ -381,6 +382,8 @@ function takeProject(o){if(!o||!Array.isArray(o.rows))throw new Error("Not a tim
  if(o.c)for(const k in ST.c){if(HEX.test(o.c[k]))ST.c[k]=o.c[k];else if(k==="alt"&&o.c[k]==="")ST.c[k]=""}
  ["font","font2","title","sub","rs","re"].forEach(k=>{if(typeof o[k]==="string")ST[k]=o[k]});
  for(const[k,l]of Object.entries({view:["line","gantt","lanes"],scale:["auto","year","month","week"],today:["0","1"],spread:["0","1"],fz:["11","13","15","17"]}))if(l.includes(o[k]))ST[k]=o[k];
+ // Timelines saved before the setting existed keep the thick line they had.
+ ST.ln=o.ln==="thin"?"thin":"thick";
  ST.wc=Object.fromEntries(Object.entries(o.wc&&typeof o.wc==="object"&&!Array.isArray(o.wc)?o.wc:{}).filter(([,v])=>v===""||HEX.test(v)));
  ST.tm=o.tm==="1"?"1":"0";ST.rst=okT(o.rst);ST.ret=okT(o.ret);
  ST.rows=rr;ST.ws=wsMode({...o,rows:rr});if(cats.length)ST.cats=cats;ST.logo=okLogo(o.logo)?o.logo:undefined}
@@ -405,7 +408,7 @@ let FRESH=false;
  const was={...JSON.parse(EXAMPLE_RAW),rows:OLD_EXAMPLE_ROWS},now=JSON.parse(JSON.stringify(ST)),own=k=>k!=="font"&&k!=="font2"&&JSON.stringify(now[k])!==JSON.stringify(was[k]);
  // Columns added to the example after a copy was saved don't count as a difference.
  if(saved&&Array.isArray(saved.rows))for(const o of[was,now])o.rows=o.rows.map((r,i)=>Array.isArray(saved.rows[i])?r.slice(0,saved.rows[i].length):r);
- if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.sub=EXAMPLE_NOW.sub;ST.rows=EXAMPLE_NOW.rows}}
+ if(!saved||!saved.rows||!Object.keys(saved).some(own)){FRESH=true;ST.ln="thin";ST.sub=EXAMPLE_NOW.sub;ST.rows=EXAMPLE_NOW.rows}}
 // Nothing is saved until the visitor changes something, so the untouched example is never stored with old dates.
 let READY=false;
 // Saving to an account, once it has loaded. LINKED is true while the timeline on screen is saved there.
@@ -559,7 +562,9 @@ function build(live){let hits="";
  const hit=(e,...b)=>{if(live)hits+=`<g data-ev="${e.i}" color="${ST.c.tx}">${b.map(([x0,x1,y0,y1])=>{const g=Math.max(0,24-(x1-x0))/2;return `<rect x="${x0-g}" y="${y0}" width="${x1-x0+g*2}" height="${y1-y0}" rx="5"/>`}).join("")}</g>`};
  // While a filter is on, the title ends with the workstream's name. Swimlanes doesn't need it, because its one lane is already labeled.
  const WN=WF===null||ST.view==="lanes"?"":WF||"No workstream",TT=[ST.title,WN].filter(Boolean).join(": ");
- const c=ST.c,ev0=events(),W=1200,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),LW=ST.cats.reduce((a,k)=>a+34+k.n.length*7,0),LG=logoSize(ST.logo),HT=!!(TT||ST.sub||LG),WIDE=!!LG||HT&&W-80-LW<Math.max(TT.length*16,(ST.sub||"").length*8)+30,head=HT?(WIDE?108:78):60;
+ const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
+ // The Milestone line has larger text and wider margins than the other two.
+ const c=ST.c,ev0=events(),W=1200,LINE=ST.view==="line",M=LINE?60:40,TMAX=LINE?34:28,SZ=LINE?18:15,FR=stack(ST.font),F2R=stack(ST.font2||ST.font),F=esc(FR),F2=esc(F2R),KW=k=>LINE?43+tw(k.n,400,16,F2R):34+k.n.length*7,LW=ST.cats.reduce((a,k)=>a+KW(k),0)-(LINE?20:0),LG=logoSize(ST.logo),HT=!!(TT||ST.sub||LG),WIDE=!!LG||HT&&W-2*M-LW<(LINE?Math.max(tw(TT,700,TMAX,FR),tw(ST.sub||"",400,SZ,F2R)):Math.max(TT.length*16,(ST.sub||"").length*8))+30,head=LINE?(HT?(WIDE?140:108):64):HT?(WIDE?108:78):60;
  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" font-family="${F}">`,body="";
  const col=s=>CT(s).c,D=s=>CT(s).d;
  const halo=(t,w,a)=>`<g ${a} aria-hidden="true" stroke="${c.bg}" stroke-width="${w}" stroke-linejoin="round">${t.replace(/fill="[^"]*"/g,`fill="${c.bg}"`).replace(/ opacity="[^"]*"/g,"")}</g><g ${a}>${t}</g>`;
@@ -572,7 +577,7 @@ function build(live){let hits="";
  let min=(TM()?at(rs,ST.rst):rs)||amin,max=(re&&TM()?ST.ret?at(re,ST.ret):new Date(re.getFullYear(),re.getMonth(),re.getDate()+1):re)||amax;if(!(max>min)){min=amin;max=amax}
  const ev=ev0.filter(e=>(e.b||e.a)>=min&&e.a<=max).map(e=>({...e,oa:e.a,ob:e.b,a:e.a<min?min:e.a,b:e.b&&e.b>max?max:e.b,cr:!!(e.b&&e.b>max),cl:!!(e.b&&e.a<min)}));
  if(!ev.length)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200"><rect width="1200" height="200" fill="${c.bg}"/><text x="600" y="105" text-anchor="middle" font-family="${F}" fill="${c.tx}" font-size="18">No events fall inside the selected timeline dates</text></svg>`;
- const legend=y=>{const it=ST.cats.map(k=>[k,34+k.n.length*7]);let x=WIDE?40:W-40-it.reduce((a,b)=>a+b[1],0);return it.map(([k,w],i)=>{const r=(ST.view==="lanes"?fillShape(fillOf(i),c.tx,c.bg,{x,y:y-9,w:12,h:12,r:3},"3 2"):`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/>`)+`<text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
+ const legend=y=>{const it=ST.cats.map(k=>[k,KW(k)]);let x=WIDE?M:W-M-LW;return it.map(([k,w],i)=>{const r=LINE?`<circle cx="${x+8}" cy="${y-5.5}" r="6.5" fill="${k.d?c.bg:k.c}" stroke="${k.d?k.c:c.pri}" stroke-width="2.5" ${k.d?'stroke-dasharray="3 2.4"':""}/><text x="${x+23}" y="${y}" font-family="${F2}" font-size="16" fill="${c.tx}">${esc(k.n)}</text>`:(ST.view==="lanes"?fillShape(fillOf(i),c.tx,c.bg,{x,y:y-9,w:12,h:12,r:3},"3 2"):`<rect x="${x}" y="${y-9}" width="12" height="12" rx="3" fill="${k.d?c.bg:k.c}" stroke="${k.c}" stroke-width="2" ${k.d?'stroke-dasharray="3 2"':""}/>`)+`<text x="${x+17}" y="${y+2}" font-family="${F2}" font-size="12" fill="${c.tx}">${esc(k.n)}</text>`;x+=w;return r}).join("")};
  const now=new Date(),NOW=ev.some(e=>e.at||e.bt)?"Now":"Today";
  // An event's dates in one or two parts. Times leave out the year, and the date too when the whole timeline is on one day.
  const DAY1=ev0.every(e=>e.at&&iso(e.a)===iso(ev0[0].a)&&(!e.b||iso(e.b)===iso(e.a)));
@@ -580,14 +585,13 @@ function build(live){let hits="";
   const st=(d,t)=>t?(DAY1?"":fs(d)+", ")+ft(d):fs(d),a=st(e.oa,e.at);if(!e.ob)return[a];
   if(!e.at||!e.bt||iso(e.oa)!==iso(e.ob))return[a,st(e.ob,e.bt)];
   const z=ft(e.ob);return[ft(e.oa).slice(-2)===z.slice(-2)?a.slice(0,-3):a,z]};
- const cx=document.createElement("canvas").getContext("2d"),tw=(t,wt,sz,fam)=>{try{cx.font=wt+" "+sz+"px "+fam;return cx.measureText(t).width}catch(_){return t.length*sz*.6}};
  // Shortens text to a width, by whole characters so emoji aren't split.
  const cut=(t,w,wt,sz,fam)=>{if(tw(t,wt,sz,fam)<=w)return t;const q=[...t];while(q.length>1&&tw(q.join("").trimEnd()+"…",wt,sz,fam)>w)q.pop();return q.join("").trimEnd()+"…"};
  // A long title gets smaller, down to 18px, before it's shortened. It leaves room for the logo, or for the key when they share a line.
- const HW=W-80-(LG?LG.w+24:0)-(WIDE?0:LW+20);let TZ=28;while(TZ>18&&tw(TT,700,TZ,FR)>HW)TZ--;
+ const HW=W-2*M-(LG?LG.w+24:0)-(WIDE?0:LW+20);let TZ=TMAX;while(TZ>18&&tw(TT,700,TZ,FR)>HW)TZ--;
  // When it still doesn't fit, the title is shortened before the workstream's name, which gets at least half the line.
  const fitT=()=>{const m=(t,w)=>cut(t,w,700,TZ,FR),w=t=>tw(t,700,TZ,FR);if(!WN||!ST.title||w(TT)<=HW)return m(TT,HW);const n=": "+m(WN,Math.max(HW/2,HW-w(ST.title+": "))-w(": "));return m(ST.title,HW-w(n))+n};
- const titleSvg=((TT||ST.sub)?`<text x="40" y="40" font-size="${TZ}" font-weight="700" fill="${c.pri}">${esc(fitT())}</text><text x="40" y="64" font-family="${F2}" font-size="15" fill="${c.tx}">${esc(cut(ST.sub,HW,400,15,F2R))}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-40-LG.w}" y="18" width="${LG.w}" height="${LG.h}"/>`:"");
+ const titleSvg=((TT||ST.sub)?`<text x="${M}" y="${LINE?62:40}" font-size="${TZ}" font-weight="700" fill="${c.pri}">${esc(fitT())}</text><text x="${M}" y="${LINE?90:64}" font-family="${F2}" font-size="${SZ}" fill="${c.tx}">${esc(cut(ST.sub,HW,400,SZ,F2R))}</text>`:"")+(LG?`<image href="${LG.src}" x="${W-M-LG.w}" y="${LINE?36:18}" width="${LG.w}" height="${LG.h}"/>`:"");
  let H;
  // The Today line, left open where it would run through a label. Boxes are [x0,x1,y0,y1].
  const todayLine=(tx,y0,y1,boxes,attrs)=>{let y=y0,d="";boxes.filter(b=>tx>b[0]-4&&tx<b[1]+4).sort((a,b)=>a[2]-b[2]).forEach(b=>{if(b[2]>y)d+=`M${tx} ${y}V${Math.min(b[2],y1)}`;y=Math.max(y,b[3])});if(y<y1)d+=`M${tx} ${y}V${y1}`;return `<path d="${d}" fill="none" ${attrs}/>`};
@@ -638,39 +642,55 @@ function build(live){let hits="";
   if(ST.today==="1"&&now>min&&now<max)body+=todayLine(x(now),top-6,ax,boxes,`stroke="${c.pri}" stroke-width="3"`)+`<text x="${x(now)}" y="${top-11}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">${NOW}</text>`;
   body+=txt;
  }else{
-  const pl=50,x=d=>pl+(d-min)/(max-min)*(W-2*pl),pl_=[],SP=ST.spread==="1",MAXL=SP?12:3;
+  // Everything sits on one line, with names above and below it and the months in a row of their own at the bottom.
+  const x=d=>M+(d-min)/(max-min)*(W-2*M),SP=ST.spread==="1",MAXL=SP?18:4,THICK=ST.ln!=="thin",NZ=18,DZ=15,GX=9;
   const slots=[];for(let l=1;l<=MAXL;l++)slots.push(["a",l],["b",l]);
-  const wrap=t=>{if(!SP||tw(t,700,14,FR)<=200)return [t];const ws=t.split(/\s+/);let l1="",i=0;while(i<ws.length&&(!l1||tw(l1+" "+ws[i],700,14,FR)<=200)){l1=l1?l1+" "+ws[i]:ws[i];i++}let l2=ws.slice(i).join(" ");if(tw(l2,700,14,FR)>230){while(l2.length>1&&tw(l2+"…",700,14,FR)>230)l2=l2.slice(0,-1).trimEnd();l2+="…"}return l2?[l1,l2]:[l1]};
-  const info=ev.map(e=>{const t2=when(e,fd,fd).join(" – "),ln=wrap(e.l);return {e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,14,FR)),tw(t2,400,12,F2R))+14,px:x(e.a)}});
-  const fe=info.filter(o=>o.px+6+o.w>W-8),rest=info.filter(o=>o.px+6+o.w<=W-8);
-  const place=(order,pe)=>{const out=[];let tv=0;
+  // Within a year a date can't be mistaken, so its year goes on the month row instead. Dates cut off by the edges keep theirs.
+  const tk=ticks(min,max),YR=ST.scale!=="year"&&max-min<=366*864e5&&tk.length>0,dates=e=>{const f=YR&&!e.cl&&!e.cr?fs:fd;return e.ob||e.at?when(e,f,f).join(" – "):f(e.oa)};
+  // A long name takes two lines, and is shortened only after that.
+  const wrap=t=>{if(tw(t,700,NZ,FR)<=260)return[t];const q=t.split(/\s+/);let a=q.shift();while(q.length&&tw(a+" "+q[0],700,NZ,FR)<=260)a+=" "+q.shift();return[a,q.join(" ")].filter(Boolean).map(l=>cut(l,300,700,NZ,FR))};
+  const info=ev.map(e=>{const t2=dates(e),ln=wrap(e.l);return{e,t2,ln,w:Math.max(...ln.map(q=>tw(q,700,NZ,FR)),tw(t2,400,DZ,F2R)),px:x(e.a)}});
+  const fe=info.filter(o=>o.px+GX+o.w>W-20),rest=info.filter(o=>o.px+GX+o.w<=W-20);
+  // Gives each label the free spot nearest the line. "a" is above, "b" below, and the number is how far out.
+  // FL is how readily a name goes to the left of its marker: 25 is the same as going two or three rows further out.
+  const place=(order,pe,FL=1e3)=>{const out=[];let tv=0;
    order.forEach(({e,t2,ln,w,px})=>{let best=null,bc=1e12,bv=0;
-    for(const end of [false,true]){const x0=end?px-6-w:px+6,x1=end?px-6:px+6+w,oob=x0<8||x1>W-8;
+    for(const end of [false,true]){const x0=end?px-GX-w:px+GX,x1=end?px-GX:px+GX+w,oob=x0<20||x1>W-20;
      for(const sl of slots){let v=0;
       for(const p of out){if(p.sl[0]!==sl[0])continue;
-       if(p.sl[1]===sl[1]){if(!(x0>p.x1+8||x1<p.x0-8))v++}
-       else if(p.sl[1]>sl[1]){if(p.px>x0-3&&p.px<x1+3)v++}
-       else if(px>p.x0-3&&px<p.x1+3)v++}
-      const cost=v*1000+sl[1]+((end===pe)?0:30)+(oob?400:0)+(sl[0]==="b"?.01:0);
+       if(p.sl[1]===sl[1]){if(!(x0>p.x1+16||x1<p.x0-16))v++}
+       else if(p.sl[1]>sl[1]){if(p.px>x0-5&&p.px<x1+5)v++}
+       else if(px>p.x0-5&&px<p.x1+5)v++}
+      const cost=v*1000+sl[1]*10+((end===pe)?0:Math.min(FL,300))+(oob?400:0)+(sl[0]==="b"?.01:0);
       if(cost<bc){bc=cost;bv=v;best={e,sl,px,end,t2,ln,x0,x1}}}}
     tv+=bv;out.push(best)});
-   const h=Math.max(1,...out.filter(p=>p.sl[0]==="a").map(p=>p.sl[1]))+Math.max(1,...out.filter(p=>p.sl[0]==="b").map(p=>p.sl[1]));
-   return {out,tv,h}};
-  const tries=[place(fe.concat(rest.slice().reverse()),false)];
-  if(SP&&tries[0].tv>0){tries.push(place(info.slice().reverse(),false));tries.push(place(info,true))}
-  tries.sort((a,b)=>a.tv-b.tv||a.h-b.h);pl_.push(...tries[0].out);
-  const ua=Math.max(1,...pl_.filter(p=>p.sl[0]==="a").map(p=>p.sl[1])),ub=Math.max(1,...pl_.filter(p=>p.sl[0]==="b").map(p=>p.sl[1])),LS=SP?(pl_.some(p=>p.ln.length>1)?60:46):62,ay=head+(ua-1)*LS+88;H=ay+(ub-1)*LS+122;
-  body+=`<rect x="${pl-20}" y="${ay-9}" width="${W-2*pl+40}" height="18" rx="9" fill="${c.pri}"/>`;
-  const tickSvg=ticks(min,max).map(t=>`<line x1="${x(t[0])}" x2="${x(t[0])}" y1="${ay+9}" y2="${ay+14}" stroke="${c.pri}"/>${halo(`<text x="${x(t[0])}" y="${ay+28}" text-anchor="middle" font-family="${F2}" font-size="11" fill="${c.tx}">${esc(t[1])}</text>`,4,"")}`).join("");
-  if(ST.today==="1"&&now>min&&now<max)body+=todayLine(x(now),head-6,H-34,pl_.map(p=>{const up=p.sl[0]==="a",len=32+(p.sl[1]-1)*LS,ty=up?ay-len:ay+len,n2=p.ln.length>1;return [p.x0,p.x1,ty+(up?(n2?-54:-40):2),ty+(up?-2:n2?54:40)]}).concat(ticks(min,max).map(t=>{const w=tw(t[1],400,11,F2R)/2;return [x(t[0])-w,x(t[0])+w,ay+17,ay+33]})),`stroke="${c.pri}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"`)+`<text x="${x(now)}" y="${H-18}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.pri}">${NOW}</text>`;
-  const lay=[];
-  pl_.forEach(p=>{const[sd,lv]=p.sl,up=sd==="a",len=32+(lv-1)*LS,e=p.e,ty=up?ay-len:ay+len,tx=p.end?p.px-6:p.px+6,an=p.end?"end":"start",n2=p.ln.length>1,ly=up?ty-(n2?38:24):ty+18,dy=up?ty-8:ty+(n2?48:34);
-   if(e.b)body+=`<rect x="${p.px}" y="${ay-5}" width="${Math.max(x(e.b)-p.px,3)}" height="10" rx="5" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="2"/>`;
-   if(e.cr||e.cl)body+=ARR(e,p.px,x(e.b||e.a),ay,9);
-   lay.push(`<line x1="${p.px}" x2="${p.px}" y1="${up?ay-12:ay+12}" y2="${ty}" stroke="${col(e.s)}" stroke-width="2"/><circle cx="${p.px}" cy="${ay}" r="8" fill="${D(e.s)?c.bg:col(e.s)}" stroke="#fff" stroke-width="3"/>${D(e.s)?`<circle cx="${p.px}" cy="${ay}" r="8" fill="none" stroke="${col(e.s)}" stroke-width="2" stroke-dasharray="3 2"/>`:""}${halo(`<text x="${tx}" y="${ly}" font-size="14" font-weight="700" fill="${c.tx}">${p.ln.map((q,qi)=>`<tspan x="${tx}" dy="${qi?14:0}">${esc(q)}</tspan>`).join("")}</text><text x="${tx}" y="${dy}" font-family="${F2}" font-size="12" fill="${c.tx}" font-weight="400">${esc(p.t2)}</text>`,5,`text-anchor="${an}"`)}`)});
-  body+=lay.join("")+tickSvg;
+   const far=s=>Math.max(0,...out.filter(p=>p.sl[0]===s).map(p=>p.sl[1]));
+   return{out,tv,h:far("a")+far("b"),ua:far("a"),ub:far("b")}};
+  const back=info.slice().reverse(),tries=[place(fe.concat(rest.slice().reverse()),false),place(back,false),place(info,true),place(back,false,25),place(info,true,25),place(info,false)];
+  tries.sort((a,b)=>a.tv-b.tv||a.h-b.h);
+  const{out:pl,ua,ub}=tries[0],BH=pl.some(p=>p.ln.length>1)?68:46,LS=BH+(SP?10:24),len=l=>l?26+BH+(l-1)*LS:20;
+  // Today's label goes over the top names, or higher when one of them is in its way.
+  const tx=x(now),TD=ST.today==="1"&&now>min&&now<max,TW=tw(NOW,700,DZ,FR)+30,tc=Math.max(20+TW/2,Math.min(W-20-TW/2,tx));
+  const lift=TD&&(!ua||pl.some(p=>p.sl[0]==="a"&&p.sl[1]===ua&&p.x0<tc+TW/2+10&&Math.min(p.x0,p.px)<tc+TW/2+10&&Math.max(p.x1,p.px)>tc-TW/2-10))?34:0;
+  const ay=head+18+lift+len(ua),my=ay+len(ub)+48;H=my+(YR?62:43);
+  const box=pl.map(p=>{const up=p.sl[0]==="a",y0=up?ay-len(p.sl[1]):ay+len(p.sl[1])-(p.ln.length>1?65:46);return{...p,up,y0,h:p.ln.length>1?65:46}});
+  if(TD)body+=todayLine(tx,ay-len(ua)-lift+20,my,box.map(b=>[b.x0,b.x1,b.y0-7,b.y0+b.h+5]),`stroke="${c.pri}" stroke-width="2" stroke-dasharray="6 5"`)+`<rect x="${tc-TW/2}" y="${ay-len(ua)-lift-3}" width="${TW}" height="24" rx="12" fill="${c.pri}"/>`;
+  body+=`<rect x="${M-(THICK?10:1.5)}" y="${ay-(THICK?10:1.5)}" width="${W-2*M+(THICK?20:3)}" height="${THICK?20:3}" rx="${THICK?10:1.5}" fill="${c.pri}"/>`;
+  // Longer ranges are drawn first, so a shorter one inside them stays visible.
+  body+=pl.filter(p=>p.e.b).sort((p,q)=>(q.e.b-q.e.a)-(p.e.b-p.e.a)).map(({e,px})=>{const d=D(e.s),w=Math.max(x(e.b)-px,3),h=THICK?(d?10:12):14;
+   return(d&&THICK?`<rect x="${px}" y="${ay-8}" width="${w}" height="16" rx="8" fill="${c.bg}"/>`:"")+`<rect x="${px}" y="${ay-h/2}" width="${d&&THICK?Math.max(w-3,1):w}" height="${h}" rx="${h/2}" fill="${d?c.bg:col(e.s)}" stroke="${d?col(e.s):c.bg}" stroke-width="2" ${d?'stroke-dasharray="5 4"':""}/>`+ARR(e,px,x(e.b),ay,9)}).join("");
+  const dots=[],txt=[];
+  box.sort((p,q)=>p.px-q.px).forEach(({e,px,up,y0,h,sl,x0,x1,end,ln,t2})=>{const d=D(e.s),tx=end?x1:x0,n2=ln.length>1;
+   body+=`<line x1="${px}" x2="${px}" y1="${ay+(up?-11:11)}" y2="${up?ay-len(sl[1]):ay+len(sl[1])}" stroke="${c.tx}" stroke-width="1.5" opacity=".45"/>`;
+   dots.push((d&&THICK?`<circle cx="${px}" cy="${ay}" r="12" fill="${c.bg}"/>`:"")+`<circle cx="${px}" cy="${ay}" r="9" fill="${d?c.bg:col(e.s)}" stroke="${d?col(e.s):THICK?c.bg:c.pri}" stroke-width="3" ${d?'stroke-dasharray="4 3"':""}/>`);
+   txt.push(halo(`<text x="${tx}" y="${y0+15}" font-size="${NZ}" font-weight="700" fill="${c.pri}">${ln.map((q,i)=>`<tspan x="${tx}" dy="${i?20:0}">${esc(q)}</tspan>`).join("")}</text><text x="${tx}" y="${y0+h-10}" font-family="${F2}" font-size="${DZ}" fill="${c.tx}">${esc(t2)}</text>`,5,`text-anchor="${end?"end":"start"}"`))});
+  body+=dots.join("")+txt.join("");
+  if(TD)body+=`<text x="${tc}" y="${ay-len(ua)-lift+14}" text-anchor="middle" font-size="${DZ}" font-weight="700" fill="${c.bg}">${NOW}</text>`;
+  // The month row. The year is written once, and again where it changes.
+  let yr=0;body+=`<line x1="${M}" x2="${W-M}" y1="${my}" y2="${my}" stroke="${c.tx}" opacity=".25"/>`+tk.map(([d,t])=>{const l=YR?t.replace(/ \d{4}$/,""):t,y=d.getFullYear(),new_=YR&&y!==yr,at=Math.min(x(d)+4,W-8-tw(l,400,DZ,F2R));yr=y;
+   return`<line x1="${x(d)}" x2="${x(d)}" y1="${my}" y2="${my+8}" stroke="${c.tx}" opacity=".5"/><text x="${at}" y="${my+22}" font-family="${F2}" font-size="${DZ}" fill="${c.tx}">${esc(l)}</text>`+(new_?`<text x="${at}" y="${my+41}" font-family="${F2}" font-size="${DZ}" font-weight="700" fill="${c.pri}">${y}</text>`:"")}).join("");
  }
- body+=legend(WIDE?94:HT?40:28);
+ body+=legend(LINE?(WIDE?124:HT?58:44):WIDE?94:HT?40:28);
  return o.replace("0 0 W H",`0 0 ${W} ${H}`)+`<rect width="${W}" height="${H}" fill="${c.bg}"/>`+titleSvg+body+hits+`</svg>`}
 
 // Turning workstreams off hides them everywhere, including Swimlanes. The names stay on each event.
@@ -760,7 +780,7 @@ function nameParts(){const nm=(e,t)=>{if(e&&e.getAttribute("aria-label")!==t)e.s
  $("cats").querySelectorAll(".crow").forEach((d,i)=>{const k=ST.cats[i];if(!k)return;nm(d.querySelector('[data-f="c"]'),`Color, ${k.n}`);nm(d.querySelector('[data-f="d"]'),`Dashed, ${k.n}`);nm(d.querySelector("[data-dk]"),`Delete category, ${k.n}`)});
  const v=$("stage").firstElementChild,n=events().length;v.setAttribute("role","group");v.setAttribute("aria-label",`${ST.title||"Timeline"}, ${$("view").selectedOptions[0].textContent}, ${n} event${n===1?"":"s"}`);
  let bad=false;document.querySelectorAll("[data-r]").forEach(t=>{const b=!!t.value.trim()&&!pd(t.value);bad=bad||b;t.classList.toggle("bad",b);if(b)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});$("rngm").hidden=!bad}
-function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build(true);laneUI();evUI();nameParts();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=$("lnf").hidden=ST.view!=="line";$("lays").className=ST.view==="lanes"?"g3":"g2";$("stage").innerHTML=build(true);laneUI();evUI();nameParts();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
 const XI='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
@@ -848,12 +868,12 @@ $("cats").addEventListener("click",e=>{const i=e.target.dataset.dk;if(i==null||S
  undoable(`Deleted the ${k.n} category.`+(n?` ${n} event${n===1?"":"s"} changed to Auto.`:""),()=>{const same=ST.cats.find(q=>q.n.trim().toLowerCase()===k.n.trim().toLowerCase());if(!same)ST.cats.splice(Math.min(+i,ST.cats.length),0,k);had.forEach(r=>{if(!r[3])r[3]=(same||k).n})})});
 $("addcat").onclick=()=>{const p=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"];let n=ST.cats.length+1;while(ST.cats.some(k=>k.n==="Category "+n))n++;ST.cats.push({n:"Category "+n,c:p[ST.cats.length%p.length],d:0});catUI();rows();draw()};
 
-function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
+function sync(){seg();catUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=ST[i.dataset.r]||""});$("view").value=ST.view;$("scale").value=ST.scale;$("today").value=ST.today;$("spread").value=ST.spread||"0";$("ln").value=ST.ln;$("fz").value=ST.fz;$("title").value=ST.title;$("sub").value=ST.sub;fontUI();
  const m={pri:"c_pri",tx:"c_tx",bg:"c_bg"};for(const k in m)$(m[k]).value=ST.c[k];logoUI();brandUI()}
 $("preset").innerHTML="<option value=''>Choose…</option>"+Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join("");
 $("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;["pri",0,1,2,"tx","bg"].forEach((k,i)=>{if(typeof k==="number"){if(ST.cats[k])ST.cats[k].c=p[i]}else ST.c[k]=p[i]});ST.c.alt=p[6]||"";sync();draw();
  keepBrand({brandColor:p[0],textColor:p[4],backgroundColor:p[5],teamColors:[...new Set(p.slice(0,4).map(x=>x.toLowerCase()))]})};
-[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw();if(k==="font"||k==="font2")keepBrand({[k==="font"?"primaryFont":"secondaryFont"]:ST[k]})}));
+[["view","view"],["scale","scale"],["today","today"],["spread","spread"],["ln","ln"],["fz","fz"],["title","title"],["sub","sub"],["font","font"],["font2","font2"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{ST[k]=e.target.value;draw();if(k==="font"||k==="font2")keepBrand({[k==="font"?"primaryFont":"secondaryFont"]:ST[k]})}));
 Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEventListener("input",e=>{ST.c[k]=e.target.value;draw();keepBrand({[{pri:"brandColor",tx:"textColor",bg:"backgroundColor"}[k]]:e.target.value})}));
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
 $("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;if(t.dataset.t!=null){const r=ST.rows[+t.dataset.i],v=rowT(r);v[+t.dataset.t]=okT(t.value);setT(r,...v);draw();return}ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()});

@@ -888,3 +888,49 @@ test("phone: Edit and Preview take turns, keep their place, and messages show in
   assert.deepEqual([await shown("aside"), await shown("#stage")], [true, true]);
   assert.deepEqual(p.errors, []);
 });
+
+test("line thickness: thin for new timelines, thick for ones saved before the setting", async () => {
+  const p = await open(), bar = q => q.evaluate(() => Math.max(...[...document.querySelectorAll("#stage svg > rect")].filter(r => +r.getAttribute("width") > 1050 && +r.getAttribute("width") < 1200).map(r => +r.getAttribute("height"))));
+  assert.equal(await p.locator("#ln").inputValue(), "thin");
+  assert.equal(await bar(p), 3);
+  await p.locator("#ln").selectOption("thick");
+  assert.equal(await bar(p), 20);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("tl-v2")).ln), "thick");
+  // Gantt and Swimlanes have no such line, so the menu goes away there.
+  for (const [view, shown] of [["gantt", false], ["lanes", false], ["line", true]]) {
+    await p.locator(`[data-view="${view}"]`).click();
+    assert.equal(await p.locator("#ln").isVisible(), shown, view);
+  }
+  const old = { title: "Mine", font: "Arial", font2: "Georgia", rows: [["A", "2026-01-05", "", "Done", []], ["B", "2026-03-05", "2026-04-05", "Done", []]] };
+  const q = await open(JSON.stringify(old));
+  assert.equal(await q.locator("#ln").inputValue(), "thick");
+  assert.equal(await bar(q), 20);
+  assert.equal(await q.evaluate(() => ST.font2), "Georgia", "a saved font is kept");
+  const r = await open(JSON.stringify({ ...old, ln: "thin" }));
+  assert.equal(await bar(r), 3);
+  assert.deepEqual([...p.errors, ...q.errors, ...r.errors], []);
+});
+
+test("Milestone line: the dashed Today line, the years, and labels that stay apart", async () => {
+  const p = await open();
+  const got = await p.evaluate(() => {
+    const svg = () => document.querySelector("#stage svg"), dashed = () => svg().querySelectorAll('path[stroke-dasharray="6 5"]').length, texts = () => [...svg().querySelectorAll("text")].filter(t => !t.closest("[aria-hidden]"));
+    const labels = () => [...svg().querySelectorAll("g[text-anchor]:not([aria-hidden])")].map(g => g.getBBox());
+    const clash = b => b.some((r, i) => b.some((s, j) => j < i && Math.min(r.x + r.width, s.x + s.width) - Math.max(r.x, s.x) > 1 && Math.min(r.y + r.height, s.y + s.height) - Math.max(r.y, s.y) > 1));
+    const out = { labels: labels().length, clash: clash(labels()), on: [dashed(), texts().some(t => t.textContent === "Today")] };
+    ST.today = "0"; draw(); out.off = [dashed(), texts().some(t => t.textContent === "Today")];
+    // Within a year the years are on the month row only. Over a longer time every date has its own.
+    ST.rows = [["A", "2026-11-05", "", "", []], ["B", "2027-02-05", "2027-03-01", "", []]]; draw();
+    out.short = texts().map(t => t.textContent).filter(t => /\d/.test(t) && !/^Key/.test(t));
+    ST.rows[1][2] = "2028-03-01"; draw();
+    out.long = texts().map(t => t.textContent).filter(t => /^(Nov 5|Feb 5)/.test(t));
+    return out;
+  });
+  assert.equal(got.labels, 10);
+  assert.equal(got.clash, false);
+  assert.deepEqual(got.on, [1, true]);
+  assert.deepEqual(got.off, [0, false]);
+  assert.deepEqual(got.short.sort(), ["2026", "2027", "Feb 5 – Mar 1", "Nov 5"]);
+  assert.deepEqual(got.long.sort(), ["Feb 5, 2027 – Mar 1, 2028", "Nov 5, 2026"]);
+  assert.deepEqual(p.errors, []);
+});
