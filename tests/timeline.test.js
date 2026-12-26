@@ -728,3 +728,91 @@ test("import: the example's title goes with its events, and a typed title stays"
   await p.waitForFunction(() => ST.rows[0][0] === "Plan");
   assert.deepEqual((await titles(p)).slice(0, 2), ["Project timeline", "Our year"]);
 });
+
+const state = p => p.evaluate(() => JSON.stringify([ST.rows, ST.cats]));
+const undoBtn = p => p.locator("#msg button", { hasText: "Undo" });
+
+test("undo: deleted events come back one at a time, in place, and later edits are kept", async () => {
+  const p = await open(), before = await state(p), all = await names(p);
+  await p.locator("#rows [data-del]").nth(1).click();
+  assert.equal(await said(p), "Deleted “Discovery”. Undo");
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.del), "1", "the keyboard keeps its place");
+  await p.locator("#rows [data-del]").nth(4).click();
+  await p.keyboard.press("Control+z");
+  assert.deepEqual(await names(p), all.filter(n => n !== "Discovery"));
+  await p.keyboard.press("Meta+z");
+  assert.equal(await state(p), before);
+  await p.keyboard.press("Control+z");
+  assert.equal(await state(p), before, "nothing more to undo");
+  await p.locator("#rows [data-del]").first().click();
+  await p.locator("#rows [data-j='0']").first().fill("Renamed");
+  await undoBtn(p).click();
+  assert.deepEqual((await names(p)).slice(0, 2), ["Kickoff", "Renamed"]);
+  assert.equal(await undoBtn(p).count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test("undo: Ctrl+Z in a text field is left to the typing there", async () => {
+  const p = await open(), n = (await names(p)).length;
+  await p.locator("#rows [data-del]").first().click();
+  await p.locator("#title").click();
+  await p.keyboard.press("End");
+  await p.keyboard.type(" X");
+  await p.keyboard.press("Control+z");
+  assert.equal((await names(p)).length, n - 1);
+  await undoBtn(p).click();
+  assert.equal((await names(p)).length, n);
+});
+
+test("undo: categories, workstreams and Clear all", async () => {
+  const p = await open(), before = await state(p);
+  await p.locator("#cats [data-dk]").nth(1).click();
+  assert.equal(await said(p), "Deleted the Planned category. 4 events changed to Auto. Undo");
+  await undoBtn(p).click();
+  assert.equal(await state(p), before);
+  await editList(p);
+  await p.getByRole("button", { name: "Delete Design" }).click();
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => !wsList().includes("Design"));
+  await undoBtn(p).click();
+  assert.equal(await state(p), before);
+  await p.locator("#clear").click();
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => !ST.rows.length);
+  assert.equal(await said(p), "Cleared 10 events. Undo");
+  await undoBtn(p).click();
+  assert.equal(await state(p), before);
+  // An event comes back with its category's current name.
+  await p.locator("#rows [data-del]").first().click();
+  await p.locator("#cats [data-f=n]").first().fill("Finished");
+  await undoBtn(p).click();
+  assert.equal((await statuses(p))[0], "Finished");
+  assert.deepEqual(p.errors, []);
+});
+
+test("undo: nothing from one timeline comes back in another", async () => {
+  const p = await open();
+  await p.locator("#rows [data-del]").first().click();
+  await importRows(p, "Plan\t2027-01-04");
+  await p.locator("#rep_y").click();
+  await p.waitForFunction(() => ST.rows.length === 1);
+  assert.equal(await undoBtn(p).count(), 0);
+  await p.locator("h1").click();
+  await p.keyboard.press("Control+z");
+  assert.deepEqual(await names(p), ["Plan"]);
+});
+
+test("undo: the message is in sight on a phone and beside a tall chart", async () => {
+  for (const [width, height] of [[390, 844], [1280, 720]]) {
+    const p = await open();
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => { ST.view = "gantt"; for (let i = 0; i < 25; i++) ST.rows.push(["Extra " + i, "2026-05-01", "", "", []]); rows(); draw(); });
+    await p.locator("#rows [data-del]").nth(3).click();
+    const b = await undoBtn(p).boundingBox(), foot = await p.locator(".axfoot").boundingBox();
+    assert.ok(b.y >= 0 && b.y + b.height <= height && b.x + b.width <= width, `${width}px: ${JSON.stringify(b)}`);
+    if (width > 900) assert.ok(b.y + b.height <= foot.y, "clear of the footer");
+    assert.ok(await p.evaluate(({ x, y, width: w, height: h }) => document.elementFromPoint(x + w / 2, y + h / 2).textContent === "Undo", b));
+    await undoBtn(p).click();
+    assert.equal((await names(p)).length, 35);
+  }
+});
