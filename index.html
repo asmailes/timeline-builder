@@ -6,15 +6,15 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%231B2A4A%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2719%27 fill=%27none%27 stroke=%27%23F6F2EA%27 stroke-width=%277%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%279%27 fill=%27%23F2B04A%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ebedf1;--dot:#cdd2db;--pn:#fffdf8;--fld:#fffdf8;--tx:#1b2a4a;--mu:#5a6478;--bd:#e2dccf;--ac:#1b2a4a;--acx:#f6f2ea;--soft:#f8ecd6;--seg:#e9e2d3;--bad:#d92d20;--sheet:0 1px 0 rgba(15,21,48,.06),0 22px 44px -20px rgba(15,21,48,.38);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}
+:root{--bg:#ebedf1;--dot:#cdd2db;--pn:#fffdf8;--fld:#fffdf8;--tx:#1b2a4a;--mu:#5a6478;--bd:#e2dccf;--ln:#8a8470;--ac:#1b2a4a;--acx:#f6f2ea;--soft:#f8ecd6;--seg:#e9e2d3;--bad:#d92d20;--sheet:0 1px 0 rgba(15,21,48,.06),0 22px 44px -20px rgba(15,21,48,.38);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ln:#5d6b88;--bad:#ff8f85;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1324;--dot:#1f2c48;--pn:#16223b;--fld:#101a2e;--tx:#f6f2ea;--mu:#a7b0c2;--bd:#24324f;--ln:#5d6b88;--bad:#ff8f85;--ac:#f2b04a;--acx:#1b2a4a;--soft:#24324f;--seg:#101a2e;--sheet:0 1px 0 rgba(0,0,0,.4),0 22px 44px -20px rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:500px 1fr;min-height:100vh}
 aside{background:var(--pn);border-right:1px solid var(--bd);padding:24px 24px 48px;overflow:auto;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
 main{padding:24px 32px 40px;min-width:0;background:radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg)}
 h1{font:700 26px/1.05 "Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.025em;margin:0 0 6px}
-p.s{margin:0;color:var(--mu);font-size:12.5px}
+p.s{margin:0;color:var(--mu);font-size:13px;text-wrap:pretty}
 details.sec{border-top:1px solid var(--bd);margin-top:20px;padding-top:4px}
 details.sec:first-of-type{margin-top:22px}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-weight:650;font-size:14px;border-radius:4px}
@@ -23,42 +23,44 @@ summary::after{content:"";width:7px;height:7px;border-right:1.6px solid var(--mu
 details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
 summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sb{padding:2px 0 8px}
-label{display:block;font-size:12px;color:var(--mu);margin:12px 0 4px;font-weight:500}
-input,select,textarea,button{font:inherit;color:var(--tx);background:var(--fld);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;min-width:0;transition:border-color .12s,background .12s}
-input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd))}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-color:var(--ac)}
-input[type=color]{padding:2px;height:34px;width:100%;cursor:pointer}
+label{display:block;font-size:14px;line-height:20px;color:var(--mu);margin:12px 0 4px;font-weight:500}
+/* Fields are 40px tall with 8px corners, and every button is a pill. The event list and popups are more compact. */
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--fld);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-width:0;transition:border-color .12s,background .12s}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--ln))}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-color:var(--ac)}
+.sb :is(input:not([type=checkbox]),select,.fbtn),.fsel .fbtn{font-size:15px;line-height:22px}.sb :is(input:not([type=checkbox]),select,.fbtn){min-height:40px}.sb .g3 select{width:100%}
+input[type=color]{padding:3px;height:40px;width:100%;cursor:pointer}
 input[type=checkbox]{accent-color:var(--ac);width:15px;height:15px}
-button{cursor:pointer;font-weight:550}
-button:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
-button:active{background:var(--soft)}
+button{cursor:pointer;font-weight:500;border-radius:999px}
+button:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ac) 45%,var(--ln))}
+button:active{background:var(--seg)}button.p:active{background:var(--ac);filter:brightness(.92)}
 button.p{background:var(--ac);border-color:var(--ac);color:var(--acx)}
-button:disabled{opacity:.45;cursor:default;background:var(--fld);border-color:var(--bd)}
+button:disabled{opacity:.5;cursor:not-allowed;background:var(--fld);border-color:var(--ln)}
 button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}select{max-width:100%}
 .g2 input:not([type=color]){width:100%}
-.crow{display:grid;grid-template-columns:38px 1fr auto 24px;gap:8px;align-items:center;margin-bottom:6px}.crow input[type=color]{height:34px;width:38px}.crow input:not([type]){width:100%}.ck{display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap;font-size:12px}.ck input{width:auto}
+.crow{display:grid;grid-template-columns:40px 1fr auto 28px;gap:8px;align-items:center;margin-bottom:6px}.crow input[type=color]{height:40px;width:40px}.crow .x{align-self:stretch}.crow input:not([type]){width:100%}.ck{display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap}.ck input{width:auto}
 /* An event is two lines (name and status, then dates and workstreams), or one line when workstreams are off. */
-.row{display:grid;grid-template:"n s x" auto "d d d" auto/minmax(0,1fr) 100px 24px;gap:2px 6px;align-items:center;padding:5px 0;border-top:1px solid var(--bd)}
+.row{display:grid;grid-template:"n s x" auto "d d d" auto/minmax(0,1fr) 108px 28px;gap:2px 6px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
 .row:first-child{border-top:0}
 .row>input{grid-area:n;font-weight:600}.row>select{grid-area:s}.row>.x{grid-area:x;align-self:stretch}
 .rd{grid-area:d;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0;color:var(--mu)}
-.rd .dt{flex:0 0 118px}.rd .fbtn{flex:1 1 150px;min-width:0;padding:4px 6px;font-size:12px;border-radius:5px}
+.rd .dt{flex:0 0 124px}.rd .fbtn{flex:1 1 140px;min-width:0;padding:4px 6px}
 #rows:not(.one) .rd :is(input,.fbtn):not(:hover,:focus-visible,.bad){border-color:transparent;background:none}
 #rows:not(.one) .rd :is(input,.fbtn){color:var(--mu)}
 .row.h{display:none}
 .tm{flex:0 0 76px}.tm::-webkit-calendar-picker-indicator{display:none}.epop .tm{width:100%;margin-top:4px}.timed .rd .fbtn{flex-basis:100%}
 .rt{display:flex;gap:4px}.rt .dt{flex:1;min-width:0}#rng .tm{width:76px;padding-left:6px;padding-right:4px}#rng .tm[hidden]{display:none}
 ::placeholder{color:var(--mu);opacity:1}
-@media(min-width:521px){.one .row,.row.h.one{display:grid;grid-template:"n d s x" auto/minmax(0,1fr) auto 86px 18px;gap:4px;border:0;padding:2px 0}.one .row>input{font-weight:400}.one .row>select{padding-left:2px;padding-right:0}.one .rd{flex-wrap:nowrap}.one .rd .dt,.row.h .rd>span{flex:0 0 111px}.one .rd>i{display:none}.row.h>span:last-child{grid-area:s}}
+@media(min-width:521px){.one .row,.row.h.one{display:grid;grid-template:"n d s x" auto/minmax(0,1fr) auto 90px 20px;gap:4px;border:0;padding:2px 0}.sb .one .row :is(input,select){font-size:12px}.one .row>input{font-weight:400}.one .row>select{padding-left:2px;padding-right:0}.one .rd{flex-wrap:nowrap}.one .rd .dt,.row.h .rd>span{flex:0 0 111px}.one .rd>i{display:none}.row.h>span:last-child{grid-area:s}}
 .sw{display:inline-flex;align-items:center;gap:10px;min-height:32px;margin:0;font-size:13px;color:var(--tx);cursor:pointer}
 .sw input{appearance:none;flex:none;width:34px;height:20px;margin:0;padding:0;border:1px solid var(--mu);border-radius:999px;background:var(--seg);position:relative;cursor:pointer}
 .sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--mu);transition:transform .12s}
 .sw input:checked{background:#F2B04A;border-color:#F2B04A}.sw input:checked::after{transform:translateX(14px);background:#1B2A4A}
-.swr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:4px}.swr small{color:var(--mu);font-size:12px}.swr button{margin-left:auto;padding:4px 10px;font-size:12px}
-.row input,.row select{width:100%;padding:4px 6px;font-size:12px;border-radius:5px;font-variant-numeric:tabular-nums}
+.swr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:4px}.swr small{color:var(--mu);font-size:13px}.swr button{margin-left:auto;padding:4px 14px;font-size:13px}
+.sb .row :is(input,select,.fbtn){min-height:32px;font-size:13px;line-height:20px}.row input,.row select{width:100%;padding:4px 6px;font-variant-numeric:tabular-nums}.sb .row>input{font-size:14px}
 .fsel input{width:100%}
-.fbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-weight:500;padding:6px 9px}
+.fbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-weight:400;padding:6px 10px;border-radius:8px}
 .fbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fbtn::after{content:"";flex:none;width:6px;height:6px;border-right:1.5px solid var(--mu);border-bottom:1.5px solid var(--mu);transform:rotate(45deg) translateY(-2px)}
 .fpop{width:auto;max-height:340px;overflow:auto;padding:6px}
@@ -67,21 +69,21 @@ button.p:hover{background:var(--ac);filter:brightness(1.12)}
 .fpop .fi:hover,.fpop .fi:focus-visible{background:var(--soft)}
 .fpop .fi[aria-selected=true]{background:var(--soft);color:var(--ac);font-weight:600}
 .fpop .fi small{color:var(--mu);font-size:11px;font-family:system-ui,sans-serif;font-weight:400}.fsel input{margin-top:6px}
-.row.h{font-size:11.5px;color:var(--mu);font-weight:500}
+.row.h{font-size:13px;color:var(--mu);font-weight:500}
 .dt{position:relative;display:block}.dt input:not([type=date]){padding-right:24px}
 .cal{position:absolute;right:3px;top:calc(50% - 11px);width:22px;height:22px;padding:0;border:0;background:none;color:var(--mu);display:grid;place-items:center;border-radius:5px}.cal:hover{background:var(--soft);color:var(--ac);border:0}
-.row input.bad,.sb input.bad{border-color:var(--bad)}.warn{margin-top:8px}
+.row input.bad,.sb input.bad{border-color:var(--bad)}input.bad:focus-visible{outline-color:var(--bad)}.warn{margin-top:8px}
 .cal-pop{position:fixed;z-index:50;width:252px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);padding:10px}
-.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ch b{font-weight:650}.ch button{width:28px;height:28px;padding:0}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ch b{font-weight:650}.ch button{width:32px;height:32px;padding:0}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cg i{font-style:normal;font-size:11px;color:var(--mu);padding:3px 0}
-.cg button{padding:0;height:30px;border:0;background:none;border-radius:6px;font-weight:450;font-variant-numeric:tabular-nums}.cg button:hover{background:var(--soft)}
-.cg button.o{color:var(--mu);opacity:.55}.cg button.t{box-shadow:inset 0 0 0 1px var(--ac)}.cg button.s,.cg button.s:hover{background:var(--ac);color:var(--acx)}
-.cf{display:flex;justify-content:space-between;margin-top:8px}.cf button{font-size:12px;padding:3px 10px}
-.x{border:0;background:none;color:var(--mu);padding:0;border-radius:5px}.x:hover{background:var(--soft);color:var(--tx);border:0}
+.cg button{padding:0;height:32px;border:0;background:none;border-radius:8px;font-weight:400;font-variant-numeric:tabular-nums}.cg button:hover{background:var(--soft)}
+.cg button.o{color:var(--mu)}.cg button.t{box-shadow:inset 0 0 0 1px var(--ac)}.cg button.s,.cg button.s:hover{background:var(--ac);color:var(--acx)}
+.cf{display:flex;justify-content:space-between;margin-top:8px}.cf button{font-size:13px;padding:4px 14px}
+.x{display:grid;place-items:center;border:0;background:none;color:var(--mu);padding:0;border-radius:8px}.x svg{pointer-events:none}.x:hover{background:var(--soft);color:var(--tx);border:0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.lgr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lgr img{height:40px;max-width:160px;object-fit:contain;padding:4px;border:1px solid var(--bd);border-radius:6px}.lgr button{border-radius:999px;padding-left:16px;padding-right:16px}
+.lgr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lgr img{height:40px;max-width:160px;object-fit:contain;padding:4px;border:1px solid var(--bd);border-radius:8px}
 .bsv{margin-top:14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;font-size:13px}.bsv .bar{margin-top:8px}
-textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+textarea{width:100%;height:92px;font-size:13px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .tb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 /* The view switch: the same in every AxlePM tool (ViewSwitch in the token sheet) */
 .seg{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;background:var(--pn);border:1px solid var(--bd);border-radius:999px;gap:2px}
@@ -92,15 +94,16 @@ textarea{width:100%;height:84px;font-size:12px;resize:vertical;font-family:ui-mo
 #stage{background:#fff;border:1px solid var(--bd);border-radius:3px;overflow:auto;box-shadow:var(--sheet)}
 #stage svg{display:block;width:100%;height:auto;min-width:760px}
 p.cap{margin-top:20px;max-width:70ch}
-#msg{font-size:12.5px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:550}
-/* While a message offers Undo it stays in sight: above the footer on a computer, at the bottom of the screen on a phone. */
+#msg{font-size:13px;color:var(--ac);min-height:20px;margin-top:6px;font-weight:500}
+/* A message that offers Undo, or would be out of sight, is kept in view: above the footer on a computer, at the bottom of the screen on a phone. */
 #msg.un{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;width:fit-content;max-width:100%;position:sticky;bottom:49px;z-index:15;padding:6px 8px 6px 14px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);overflow-wrap:anywhere}
-#msg.un button{border-radius:999px;padding:4px 14px;border-color:light-dark(#8a8470,#5d6b88)}
+#msg.un button{border-radius:999px;padding:4px 14px;border-color:var(--ln)}
 @media(max-width:900px){#msg.un{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;justify-content:space-between;z-index:35}#msg.un button{min-height:44px}}
+@media(min-width:901px){#stage svg{min-width:0}}
 @media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--bd)}main{padding:16px}}
 .wpop label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:6px;font-size:13.5px;color:var(--tx);cursor:pointer;overflow-wrap:anywhere}.wpop label:hover{background:var(--soft)}
 .wen{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;padding:3px 4px}.wen .x{min-height:32px}.wer{margin:6px 4px 2px;font-size:12px;color:var(--bad)}.wer:empty{display:none}
-.lpop>input{width:100%}.lpop .ldel{width:100%;margin-top:8px;font-size:12.5px}
+.lpop>input{width:100%}.lpop .ldel{width:100%;margin-top:8px;font-size:13px}
 .lpop{width:216px;padding:12px}.lpop b{font-weight:650;overflow-wrap:anywhere}
 .lsw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 12px}.lsw button{height:34px;padding:0;border:1px solid color-mix(in srgb,var(--tx) 25%,transparent);border-radius:7px}
 .lsw button:hover{filter:brightness(1.12)}.lsw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--pn),0 0 0 4px var(--tx)}
@@ -112,35 +115,31 @@ p.cap{margin-top:20px;max-width:70ch}
 #stage [data-ev]:is(:hover,:focus-visible,.on) rect{stroke:currentColor}
 .epop{width:296px;max-width:calc(100vw - 16px);padding:12px;outline:none}.epop label{margin:10px 0 4px}.epop>label:first-child{margin-top:0}
 .epop :is(input,select){width:100%}.epop .g2{gap:8px}.epop .dt input{padding-right:26px}.epop input.bad{border-color:var(--bad)}.epop .wer{margin:8px 0 0}
-.cfill{display:none;width:38px;height:34px;border:1px solid var(--bd);border-radius:6px;overflow:hidden}.cfill svg{display:block;width:100%;height:100%}
+.cfill{display:none;width:40px;height:40px;border:1px solid var(--ln);border-radius:8px;overflow:hidden}.cfill svg{display:block;width:100%;height:100%}
 #cats.fills input[type=color]{display:none}#cats.fills .cfill{display:block}
 .wpop form{display:flex;gap:6px;padding:6px 4px 2px}.wpop form input{flex:1}
 .wf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 16px}.wf[hidden]{display:none}
-.wf button{border-radius:999px;padding:4px 13px;font-size:12.5px}.wf button i{font-style:normal;opacity:.7;margin-left:4px}.wf small{color:var(--mu);font-size:12px;margin-left:4px}
+.wf button{padding:5px 14px;font-size:13px}.wf button i{font-style:normal;color:var(--mu);margin-left:4px;font-variant-numeric:tabular-nums}.wf button[aria-pressed=true] i{color:inherit}.wf small{color:var(--mu);font-size:13px;margin-left:4px}
 .wf button[aria-pressed=true]{background:#F2B04A;border-color:#F2B04A;color:#1B2A4A}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* AxlePM shared header */
 body{grid-template-rows:auto minmax(0,1fr) auto}
 #acct{--axs-bg:var(--fld);--axs-tx:var(--tx);--axs-r:999px}
-.axh{grid-column:1/-1;display:flex;align-items:center;gap:6px 18px;min-height:52px;padding:6px 20px;background:var(--pn);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:30;font-family:"Instrument Sans","Segoe UI",system-ui,sans-serif}
+.axh{grid-column:1/-1;display:flex;align-items:center;gap:6px 18px;min-height:52px;padding:5px 20px;background:var(--pn);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:30;font-family:"Instrument Sans","Segoe UI",system-ui,sans-serif}
 aside{top:52px!important;max-height:calc(100vh - 52px)!important}
 .axb{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--tx);font:700 17px/1 "Space Grotesk","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em;flex:none}
 .axb b{font-weight:700}.axb span{color:#96590A}
 :root[data-theme=dark] .axb span{color:#F2B04A}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .axb span{color:#F2B04A}}
-.axn{display:flex;gap:4px;flex-wrap:wrap}
-.axn a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:7px;color:var(--mu);text-decoration:none;font-size:14px;font-weight:550}
-.axn a:hover{background:var(--soft);color:var(--tx)}
-.axn a[aria-current=page]{background:var(--soft);color:var(--tx)}
-.axn a:focus-visible,.axbm:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.axbm:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .axr{margin-left:auto;display:flex;align-items:center;gap:12px;position:relative}
 .axr small{color:var(--mu);font-size:13px}
-.axbm{min-height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:7px;background:var(--fld,var(--pn));color:var(--tx);font:550 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.axbm{min-height:36px;padding:0 12px;border:1px solid var(--ln);border-radius:999px;background:var(--fld,var(--pn));color:var(--tx);font:500 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .axbm:hover{background:var(--soft)}
 .axtip{position:absolute;right:0;top:calc(100% + 8px);width:250px;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 12px 32px -8px rgba(15,21,48,.35);z-index:40}
 .axtip kbd{font:600 13px "Instrument Sans",system-ui,sans-serif;border:1px solid var(--bd);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--soft)}
 .axtip[hidden]{display:none}
-@media(max-width:900px){.axh{position:static;flex-wrap:wrap;padding:8px 12px}.axn{order:3;width:100%}.axr small{display:none}aside{top:0!important;max-height:none!important}}
+@media(max-width:900px){.axh{position:static;flex-wrap:wrap;padding:8px 12px}.axr small{display:none}aside{top:0!important;max-height:none!important}}
 
 /* AxlePM tokens applied (see the AxlePM token sheet) */
 :root{--ax-strip:var(--pn);--ax-ink:var(--tx);--ax-mute:var(--mu);--ax-line:var(--bd);--ax-hot:#96590A}
@@ -148,14 +147,16 @@ aside{top:52px!important;max-height:calc(100vh - 52px)!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ax-hot:#F2B04A}}
 body,.axh,.axbm,.axtip kbd{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
 h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em}
-.bar button,.pick button,.axbm,button.p{border-radius:999px;padding-left:16px;padding-right:16px}
-.axn a{border-radius:999px}
-summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.bar button,.lgr button,.axbm,button.p{min-height:40px;padding-left:16px;padding-right:16px;font-size:14px}
+/* Quiet: low stakes, because it asks first and can be undone. */
+#clear{border-color:transparent;background:none}#clear:not(:disabled):hover{background:var(--soft)}
+summary{font:700 17px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}summary h2{margin:0;font:inherit;letter-spacing:inherit}
 
 /* Phone: fields big enough to tap, and 16px text so iOS doesn't zoom in on focus */
 @media(max-width:520px){aside{padding:20px 16px 36px}
  .row{grid-template-columns:minmax(0,1fr) 112px 44px;padding:8px 0}
- .row input,.row select,.rd .fbtn{font-size:16px;min-height:44px}
+ .sb :is(input:not([type=checkbox]),select,.fbtn),.sb .row :is(input,select,.fbtn),.sb .row>input,.fpop input,.lpop>input{font-size:16px;min-height:44px}.sb textarea,.pkey textarea{font-size:16px}.bar button,.lgr button,.swr button,.wf button{min-height:44px}
+ .crow{grid-template-columns:44px minmax(0,1fr) auto 44px;gap:4px 8px}.crow :is(input[type=color],.cfill){width:44px;height:44px}.crow .x{min-height:44px}.ck{min-height:44px}
  .rd .dt{flex:1 1 128px}.rd .tm{flex:0 0 112px}.rd>i{display:none}.rt{flex-wrap:wrap}.rt .dt,#rng .tm{flex:1 1 100%}.rd .fbtn{flex-basis:100%}.dt .cal{width:32px;height:44px;top:calc(50% - 22px);right:0}.dt input:not([type=date]){padding-right:30px}
  .epop :is(input,select){font-size:16px;min-height:44px}.epop .dt input{padding-left:8px;padding-right:28px}
  .sw{min-height:44px;font-size:14px}}
@@ -165,7 +166,7 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 .proj .bar{margin-top:14px}
 /* The tool's name with the File menu beside it, in the same place in every tool. */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.top h1{margin:0}
-.fm{position:relative}.fm>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500}.fm>button:not(.p){border-color:light-dark(#8a8470,#5d6b88)}
+.fm{position:relative}.fm>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500}.fm>button:not(.p){border-color:var(--ln)}
 .fm>button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg)}
 .fm [role=menu]{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(272px,calc(100vw - 32px));padding:6px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,21,48,.35)}.fm [hidden]{display:none}
 .fm [role=menuitem]{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:6px;background:none;text-align:left;white-space:normal;font-size:14px;font-weight:500}.fm [role=menuitem]:is(:hover,:focus-visible){background:var(--soft)}
@@ -175,11 +176,11 @@ summary{font:700 16px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spac
 @media(min-width:901px){main>.tb{margin-top:-12px}}
 #auto{margin-top:8px}
 .pkey{margin-top:4px}.imp{margin-top:14px}.imp[open]>summary{margin-bottom:4px}
-:is(.pkey,.imp) summary{display:inline-flex;padding:4px 0;font:500 12.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ax-hot);text-decoration:underline;text-underline-offset:2px}
+:is(.pkey,.imp) summary{display:inline-flex;padding:4px 0;font:500 13px/1.5 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ax-hot);text-decoration:underline;text-underline-offset:2px}
 :is(.pkey,.imp) summary::after{content:none}
 :is(.pkey,.imp) summary:hover{color:var(--tx)}
 .pkey label{margin-top:6px}
-#pmsg{font-size:12.5px;color:var(--ac);font-weight:550}#pmsg:not(:empty){margin-top:6px}
+#pmsg{font-size:13px;color:var(--ac);font-weight:500}#pmsg:not(:empty){margin-top:6px}
 #rep{width:min(400px,calc(100vw - 32px));padding:22px 24px;border:1px solid var(--bd);border-radius:12px;background:var(--pn);color:var(--tx);box-shadow:var(--sheet)}
 #rep::backdrop{background:rgba(15,21,48,.45)}
 #rep h2{margin:0 0 8px;font:700 18px/1.3 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}
@@ -273,7 +274,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <textarea id="key" placeholder="TL1:…" style="height:60px"></textarea>
 <div class="bar"><button type="button" id="gk">Get key</button><button type="button" id="lk">Load key</button></div></details>
 <div id="pmsg" role="status"></div></div>
-<details class="sec" open><summary>Layout</summary><div class="sb"><div class="g3">
+<details class="sec" open><summary><h2>Layout</h2></summary><div class="sb"><div class="g3">
 
 <div><label for="scale">Axis scale</label><select id="scale"><option value="auto">Auto</option><option value="year">Years</option><option value="month">Months</option><option value="week">Weeks</option></select></div>
 <div><label for="today">Today marker</label><select id="today"><option value="1">Show</option><option value="0">Hide</option></select></div>
@@ -281,13 +282,14 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <div id="fzf" hidden><label for="fz">Text size</label><select id="fz"><option value="11">Small</option><option value="13">Standard</option><option value="15">Large</option><option value="17">Extra large</option></select></div>
 </div>
 <div class="g2"><div><label for="title">Title</label><input id="title"></div><div><label for="sub">Subtitle</label><input id="sub"></div></div>
-<div class="g2" id="rng"><div><label>Timeline starts</label><span class="rt"><span class="dt"><input data-r="rs" placeholder="auto" aria-label="Timeline starts"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span><input type="time" class="tm" data-rt="rst" aria-label="Timeline starts, time" hidden></span></div><div><label>Timeline ends</label><span class="rt"><span class="dt"><input data-r="re" placeholder="auto" aria-label="Timeline ends"><button type="button" class="cal" data-cal aria-label="Pick date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span><input type="time" class="tm" data-rt="ret" aria-label="Timeline ends, time" hidden></span></div></div>
-<div class="bar" style="margin-top:8px"><button type="button" id="fit">Fit to events</button></div>
+<div class="g2" id="rng"><div><label for="tl_rs">Timeline starts</label><span class="rt"><span class="dt"><input id="tl_rs" data-r="rs" placeholder="Auto" aria-describedby="rngm"><button type="button" class="cal" data-cal aria-label="Pick the date the timeline starts"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span><input type="time" class="tm" data-rt="rst" aria-label="Timeline starts, time" hidden></span></div><div><label for="tl_re">Timeline ends</label><span class="rt"><span class="dt"><input id="tl_re" data-r="re" placeholder="Auto" aria-describedby="rngm"><button type="button" class="cal" data-cal aria-label="Pick the date the timeline ends"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span><input type="time" class="tm" data-rt="ret" aria-label="Timeline ends, time" hidden></span></div></div>
+<p class="s warn" id="rngm" role="status" hidden>That date isn't readable. Use yyyy-mm-dd.</p>
+<div class="bar"><button type="button" id="fit">Fit to events</button></div>
 <p class="s" style="margin-top:6px">Leave blank to fit all events. Events that run past either date are cut off with an arrow; events entirely outside are hidden.</p></div></details>
-<details class="sec" open><summary>Categories and key</summary><div class="sb"><p class="s" id="cath">Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.</p>
+<details class="sec" open><summary><h2>Categories and key</h2></summary><div class="sb"><p class="s" id="cath">Each category appears in the key and in every event's Status menu. Rename it, pick a color, or give it a dashed outline.</p>
 <div id="cats" style="margin-top:8px"></div>
 <div class="bar"><button id="addcat">Add category</button></div></div></details>
-<details class="sec" open><summary>Events</summary><div class="sb"><div class="swr"><label class="sw"><input type="checkbox" role="switch" id="wsw"> Workstreams</label><small id="wsn" hidden>Hidden, but kept with your events.</small><label class="sw"><input type="checkbox" role="switch" id="tmw"> Hours and minutes</label><small id="tmn" hidden>Times are hidden, but kept with your events.</small><button type="button" id="wse" aria-haspopup="dialog" hidden>Rename or delete</button></div>
+<details class="sec" open><summary><h2>Events</h2></summary><div class="sb"><div class="swr"><label class="sw"><input type="checkbox" role="switch" id="wsw"> Workstreams</label><small id="wsn" hidden>Hidden, but kept with your events.</small><label class="sw"><input type="checkbox" role="switch" id="tmw"> Hours and minutes</label><small id="tmn" hidden>Times are hidden, but kept with your events.</small><button type="button" id="wse" aria-haspopup="dialog" hidden>Rename or delete</button></div>
 <div class="row h" id="rowh"><span>Event</span><span class="rd"><span>Start</span><span>End</span></span><span>Status</span></div>
 <div id="rows"></div>
 <p class="s warn" id="rmsg" role="status" hidden></p>
@@ -299,7 +301,7 @@ const add=()=>document.body.appendChild(f);document.body?add():addEventListener(
 <textarea id="paste" placeholder="Kickoff&#9;2026-01-12&#9;&#9;Done&#9;Operations&#10;Build&#9;2026-02-01&#9;2026-04-15&#9;Planned&#9;Integrations, Legal"></textarea>
 <div class="bar"><button id="pbtn">Replace all events</button><button id="pabtn">Add to events</button></div>
 <p class="s" style="margin-top:8px">Without headings, use this column order: event, start date, end date, status, workstreams. Separate workstreams with commas.</p></details></div></details>
-<details class="sec"><summary>Branding</summary><div class="sb"><div class="g2"><div><label>Primary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label>Secondary font</label><div class="fsel"><button type="button" class="fbtn" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
+<details class="sec"><summary><h2>Branding</h2></summary><div class="sb"><div class="g2"><div><label for="b_font">Primary font</label><div class="fsel"><button type="button" class="fbtn" id="b_font" data-fs="font" aria-haspopup="listbox" aria-expanded="false" aria-label="Primary font"><span></span></button><input id="font" placeholder="Font name" hidden></div></div><div><label for="b_font2">Secondary font</label><div class="fsel"><button type="button" class="fbtn" id="b_font2" data-fs="font2" aria-haspopup="listbox" aria-expanded="false" aria-label="Secondary font"><span></span></button><input id="font2" placeholder="Font name" hidden></div></div></div>
 <p class="s" style="margin-top:6px">Fonts marked "not installed here" are missing on this computer, so the timeline shows a similar font instead. Pick an installed font, or use Custom for a brand font you have installed.</p>
 <label for="preset">Presets</label><select id="preset"></select>
 
@@ -331,7 +333,7 @@ const FONTS={"Sans-serif":["Arial","Helvetica","Verdana","Tahoma","Trebuchet MS"
 const ALLF=[].concat(...Object.values(FONTS));
 const stack=n=>"'"+String(n||"Arial").replace(/['"\\<>&]/g,"")+"',"+(/georgia|times|garamond|palatino|book antiqua|cambria|baskerville/i.test(n||"")?"Georgia,serif":/courier|consolas|lucida console|mono/i.test(n||"")?"'Courier New',monospace":"Arial,sans-serif");
 const hasFont=n=>{try{const c=document.createElement("canvas").getContext("2d"),t="mmmmmmmmmmlli1WwQq@#";return ["monospace","serif","sans-serif"].some(b=>{c.font="64px "+b;const w0=c.measureText(t).width;c.font="64px '"+n+"',"+b;return c.measureText(t).width!==w0})}catch(e){return true}};
-function fontUI(){document.querySelectorAll("[data-fs]").forEach(btn=>{const k=btn.dataset.fs,inp=$(k),has=ALLF.includes(ST[k]),sp=btn.firstElementChild;sp.textContent=has?ST[k]:(ST[k]?"Custom: "+ST[k]:"Custom font…");sp.style.fontFamily=stack(ST[k]);inp.hidden=has;inp.value=ST[k]||""})}
+function fontUI(){document.querySelectorAll("[data-fs]").forEach(btn=>{const k=btn.dataset.fs,inp=$(k),has=ALLF.includes(ST[k]),sp=btn.firstElementChild;sp.textContent=has?ST[k]:(ST[k]?"Custom: "+ST[k]:"Custom font…");sp.style.fontFamily=stack(ST[k]);btn.setAttribute("aria-label",(k==="font"?"Primary":"Secondary")+" font: "+sp.textContent);inp.hidden=has;inp.value=ST[k]||""})}
 let FP=null,FPB=null;
 function closeFonts(){if(FP){FP.remove();FP=null}if(FPB){FPB.setAttribute("aria-expanded","false");FPB=null}}
 const fcache={};const hf=n=>n in fcache?fcache[n]:(fcache[n]=hasFont(n));
@@ -712,7 +714,7 @@ function openEv(g,box){const i=+g.dataset.ev,row=ST.rows[i],n=evEls(i).indexOf(g
  if(document.activeElement!==document.body)document.activeElement.blur();closeLane();closeEv();if(was)return;
  const el=document.createElement("div");el.className="cal-pop epop";el.tabIndex=-1;el.setAttribute("role","dialog");el.setAttribute("aria-label",`Edit ${row[0]}`);
  const time=(k,lab)=>TM()?`<input type="time" class="tm" data-t="${k}" value="${rowT(row)[k]}" aria-label="${lab}">`:"";
- el.innerHTML=`<label for="ev_n">Event</label><input id="ev_n" data-j="0" value="${esc(row[0])}"><div class="g2"><div><label>Start</label>${dt(i,1,row[1],"yyyy-mm-dd","Start")}${time(0,"Start time")}</div><div><label>End</label>${dt(i,2,row[2],TM()?"Same day":"optional","End")}${time(1,"End time")}</div></div><label for="ev_s">Status</label><select id="ev_s" data-j="3">${statusOpts(row)}</select><p class="wer" role="status"></p>`;
+ el.innerHTML=`<label for="ev_n">Event</label><input id="ev_n" data-j="0" value="${esc(row[0])}"><div class="g2"><div><label>Start</label>${dt(i,1,row[1],"yyyy-mm-dd","Start")}${time(0,"Start time")}</div><div><label>End</label>${dt(i,2,row[2],TM()?"Same day":"Optional","End")}${time(1,"End time")}</div></div><label for="ev_s">Status</label><select id="ev_s" data-j="3">${statusOpts(row)}</select><p class="wer" role="status"></p>`;
  const f=j=>el.querySelector(`[data-j="${j}"]`),early=()=>endsEarly(row),marks=()=>{const on=early();f(2).classList.toggle("bad",on);const t=el.querySelector('[data-t="1"]');if(t)t.classList.toggle("bad",on)};
  // Saves one field. A name or date that can't be used goes back to what it was, because the event would drop off the chart.
  const put=t=>{const at=ST.rows.indexOf(row);if(at<0)return;const j=+t.dataset.j,v=t.value.trim(),d=j===1||j===2?pd(v):null;
@@ -740,18 +742,27 @@ document.addEventListener("mousedown",e=>{if(EV&&!EV.el.contains(e.target)&&!(CA
 function dateMarks(){let bad=0,early=0;$("rows").querySelectorAll('[data-j="1"],[data-j="2"]').forEach(t=>{const r=ST.rows[+t.dataset.i];if(!r)return;const v=r[+t.dataset.j],d=pd(v),un=!!String(v).trim()&&!d,ea=t.dataset.j==="2"&&endsEarly(r);
   if(un)bad++;if(ea)early++;t.classList.toggle("bad",un||ea);const et=t.dataset.j==="2"&&t.closest(".rd").querySelector('[data-t="1"]');if(et)et.classList.toggle("bad",ea);if(un||ea)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});
  const m=[bad?bad+(bad===1?" date isn't":" dates aren't")+" readable. Use yyyy-mm-dd.":"",early?early+(early===1?(TM()?" end is":" end date is"):TM()?" ends are":" end dates are")+" before the start, so only the start is shown.":""].filter(Boolean).join(" "),p=$("rmsg");p.hidden=!m;if(p.textContent!==m)p.textContent=m}
-function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build(true);laneUI();evUI();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
+// Each repeated control says which event or category it's for.
+function nameParts(){const nm=(e,t)=>{if(e&&e.getAttribute("aria-label")!==t)e.setAttribute("aria-label",t)};
+ $("rows").querySelectorAll(".row").forEach((d,i)=>{const r=ST.rows[i];if(!r)return;const n=r[0]||"untitled event",q=x=>d.querySelector(x);
+  nm(q('[data-j="1"]'),`Start, ${n}`);nm(q('[data-j="2"]'),`End, ${n}`);nm(q('[data-t="0"]'),`Start time, ${n}`);nm(q('[data-t="1"]'),`End time, ${n}`);nm(q("select"),`Status, ${n}`);nm(q("[data-del]"),`Delete event, ${n}`);nm(q("[data-ws]"),`Workstreams for ${n}: ${rws(r).join(", ")||"none"}`);
+  d.querySelectorAll("[data-cal]").forEach((b,k)=>nm(b,`Pick ${k?"end":"start"} date, ${n}`))});
+ $("cats").querySelectorAll(".crow").forEach((d,i)=>{const k=ST.cats[i];if(!k)return;nm(d.querySelector('[data-f="c"]'),`Color, ${k.n}`);nm(d.querySelector('[data-f="d"]'),`Dashed, ${k.n}`);nm(d.querySelector("[data-dk]"),`Delete category, ${k.n}`)});
+ const v=$("stage").firstElementChild,n=events().length;v.setAttribute("role","group");v.setAttribute("aria-label",`${ST.title||"Timeline"}, ${$("view").selectedOptions[0].textContent}, ${n} event${n===1?"":"s"}`);
+ let bad=false;document.querySelectorAll("[data-r]").forEach(t=>{const b=!!t.value.trim()&&!pd(t.value);bad=bad||b;t.classList.toggle("bad",b);if(b)t.setAttribute("aria-invalid","true");else t.removeAttribute("aria-invalid")});$("rngm").hidden=!bad}
+function draw(){wsUI();if(ST.view==="lanes")wsList().forEach(laneColor);dateMarks();$("fzf").hidden=ST.view!=="lanes";$("spreadf").hidden=ST.view==="lanes";$("stage").innerHTML=build(true);laneUI();evUI();nameParts();save();const fb=$("fit");if(fb)fb.disabled=!(ST.rs||ST.re)}
 
 function dt(i,j,v,ph,lab){return `<span class="dt"><input data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${ph}" aria-label="${lab}"><button type="button" class="cal" data-cal aria-label="Pick ${lab.toLowerCase()} date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></span>`}
+const XI='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
 const statusOpts=r=>["",...ST.cats.map(k=>k.n)].map(s=>`<option value="${esc(s)}"${r[3]===s?" selected":""}>${esc(s||"Auto")}</option>`).join("");
 function rows(){const el=$("rows"),on=ST.ws!=="0",tm=TM(),two=on||tm;el.innerHTML="";el.classList.toggle("one",!two);el.classList.toggle("timed",tm);$("rowh").classList.toggle("one",!two);tmUI();$("clear").disabled=!ST.rows.length;
  ST.rows.forEach((r,i)=>{const d=document.createElement("div");d.className="row";
   // Fields go in the order they're shown, so Tab follows the layout.
   const name=`<input data-i="${i}" data-j="0" value="${esc(r[0])}" aria-label="Event">`,
    time=(k,lab)=>tm?`<input type="time" class="tm" data-i="${i}" data-t="${k}" value="${rowT(r)[k]}" aria-label="${lab}">`:"",
-   dates=dt(i,1,r[1],"yyyy-mm-dd","Start")+time(0,"Start time")+`<i aria-hidden="true">–</i>`+dt(i,2,r[2],tm?"Same day":on?"End (optional)":"optional","End")+time(1,"End time"),
+   dates=dt(i,1,r[1],"yyyy-mm-dd","Start")+time(0,"Start time")+`<i aria-hidden="true">–</i>`+dt(i,2,r[2],tm?"Same day":on?"End (optional)":"Optional","End")+time(1,"End time"),
    status=`<select data-i="${i}" data-j="3" aria-label="Status">${statusOpts(r)}</select>`,
-   del=`<button class="x" data-del="${i}" aria-label="Delete row">✕</button>`;
+   del=`<button class="x" data-del="${i}" aria-label="Delete row">${XI}</button>`;
   d.innerHTML=two?name+status+del+`<div class="rd">${dates}${on?`<button type="button" class="fbtn" data-ws="${i}" aria-haspopup="dialog" aria-label="${wsLabel(r)}"><span>${wsText(r)}</span></button>`:""}</div>`:name+`<div class="rd">${dates}</div>`+status+del;el.appendChild(d)})}
 const wsText=r=>rws(r).map(esc).join(", ")||"Add workstream";
 const wsLabel=r=>`Workstreams for ${esc(r[0])}: ${rws(r).map(esc).join(", ")||"none"}`;
@@ -763,7 +774,7 @@ function wsButtons(){$("rows").querySelectorAll("[data-ws]").forEach(b=>{const r
 // A name that can't be used goes back to what it was, with the reason shown in the popup.
 function nameField(t,el,get,set){t.onchange=()=>{const n=t.value.trim(),bad=wsRename(get(),n);if(!bad)set(n);t.value=get();el.querySelector(".wer").textContent=bad;if(bad&&el!==WP&&!(LN&&LN.el===el))note(bad)}}
 function editWs(){closeWs();const btn=$("wse"),el=document.createElement("div");el.className="cal-pop fpop";el.setAttribute("role","dialog");el.setAttribute("aria-label","Rename or delete workstreams");WP=el;let names;
- const paint=()=>{names=wsList();el.innerHTML=names.map((n,i)=>`<div class="wen"><input data-nm="${i}" value="${esc(n)}" aria-label="Workstream name"><button type="button" class="x" data-dw="${i}" aria-label="Delete ${esc(n)}" title="Delete">✕</button></div>`).join("")+`<p class="wer" role="status"></p>`;
+ const paint=()=>{names=wsList();el.innerHTML=names.map((n,i)=>`<div class="wen"><input data-nm="${i}" value="${esc(n)}" aria-label="Workstream name"><button type="button" class="x" data-dw="${i}" aria-label="Delete ${esc(n)}" title="Delete">${XI}</button></div>`).join("")+`<p class="wer" role="status"></p>`;
   el.querySelectorAll("[data-nm]").forEach((t,i)=>nameField(t,el,()=>names[i],v=>{names[i]=v;t.nextElementSibling.setAttribute("aria-label","Delete "+v)}))};
  paint();document.body.appendChild(el);el.style.width="252px";const q=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(q.right-252,innerWidth-260))+"px";el.style.top=Math.max(8,Math.min(q.bottom+4,innerHeight-el.offsetHeight-8))+"px";
  el.onclick=async e=>{const b=e.target.closest("[data-dw]");if(!b)return;const i=+b.dataset.dw;if(!await wsDelete(names[i]))return;if(!wsList().length){closeWs();$("wsw").focus();return}paint();el.querySelectorAll("[data-nm]")[Math.min(i,names.length-1)].focus()};
@@ -815,7 +826,7 @@ function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9
 
 // While a category is being renamed, its events are remembered here, so passing through another name (or none) doesn't mix them up.
 let REN=null;
-function catUI(){REN=null;const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><span class="cfill" role="img"></span><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">✕</button>`;el.appendChild(d)})}
+function catUI(){REN=null;const el=$("cats");el.innerHTML="";ST.cats.forEach((k,i)=>{const d=document.createElement("div");d.className="crow";d.innerHTML=`<input type="color" data-k="${i}" data-f="c" value="${k.c}" aria-label="Color"><span class="cfill" role="img"></span><input data-k="${i}" data-f="n" value="${esc(k.n)}" aria-label="Category name"><label class="ck"><input type="checkbox" data-k="${i}" data-f="d"${k.d?" checked":""}> Dashed</label><button class="x" data-dk="${i}" aria-label="Delete category">${XI}</button>`;el.appendChild(d)})}
 $("cats").addEventListener("input",e=>{const t=e.target,i=+t.dataset.k;if(t.dataset.f==null)return;const k=ST.cats[i];if(t.dataset.f==="c")k.c=t.value;else if(t.dataset.f==="d")k.d=t.checked?1:0;else{if(!REN||REN.k!==k)REN={k,was:k.n,rows:ST.rows.filter(r=>r[3]===k.n)};renameCat(t.value)}draw()});
 function renameCat(n){REN.k.n=n;REN.rows.forEach(r=>{r[3]=n});rows()}
 // On leaving the field, an empty name or one already in use goes back to what it was.
@@ -837,20 +848,27 @@ Object.entries({pri:"c_pri",tx:"c_tx",bg:"c_bg"}).forEach(([k,id])=>$(id).addEve
 document.querySelectorAll("[data-fs]").forEach(b=>b.addEventListener("click",()=>openFonts(b)));
 $("rows").addEventListener("input",e=>{const t=e.target;if(t.dataset.i==null)return;if(t.dataset.t!=null){const r=ST.rows[+t.dataset.i],v=rowT(r);v[+t.dataset.t]=okT(t.value);setT(r,...v);draw();return}ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()});
 let CAL=null;
-function closeCal(){if(CAL){CAL.remove();CAL=null}}
-function openCal(btn,tx,cb){closeCal();const sel=pd(tx.value),cur=sel||new Date();let y=cur.getFullYear(),m=cur.getMonth();
- const el=document.createElement("div");el.className="cal-pop";CAL=el;document.body.appendChild(el);
- const r=btn.getBoundingClientRect();el.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-310))+"px";el.style.left=Math.max(8,Math.min(r.right-248,innerWidth-256))+"px";
- const set=v=>{tx.value=v;tx.classList.remove("bad");if(cb)cb(v);else ST.rows[+tx.dataset.i][+tx.dataset.j]=v;draw();closeCal()};
- const paint=()=>{const start=new Date(y,m,1-new Date(y,m,1).getDay()),td=iso(new Date());let h=`<div class="ch"><button type="button" data-n="-1" aria-label="Previous month">‹</button><b>${new Date(y,m,1).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button type="button" data-n="1" aria-label="Next month">›</button></div><div class="cg">`+"SMTWTFS".split("").map(d=>`<i>${d}</i>`).join("");
-  for(let k=0;k<42;k++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),z=iso(d);h+=`<button type="button" data-d="${z}" class="${d.getMonth()!==m?"o ":""}${sel&&z===iso(sel)?"s ":""}${z===td?"t":""}">${d.getDate()}</button>`}
-  el.innerHTML=h+`</div><div class="cf"><button type="button" data-t>Today</button><button type="button" data-c>Clear</button></div>`};
- el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.n){m+=+b.dataset.n;if(m<0){m=11;y--}if(m>11){m=0;y++}paint()}else if(b.dataset.d)set(b.dataset.d);else if("t" in b.dataset)set(iso(new Date()));else if("c" in b.dataset)set("")};
- paint()}
+function closeCal(){if(CAL){const el=CAL;CAL=null;el.remove()}}
+// Opens on the date in the field. An empty end date opens on its start date's month.
+function openCal(btn,tx,cb){const was=CAL&&CAL.btn===btn;closeCal();if(was)return;const sel=pd(tx.value),from=tx.matches('[data-j="2"],[data-r="re"]')&&tx.closest(".rd,.g2").querySelector('[data-j="1"],[data-r="rs"]'),today=iso(new Date());
+ // "at" is the day the arrow keys are on.
+ let at=sel||from&&pd(from.value)||new Date();at=new Date(at.getFullYear(),at.getMonth(),at.getDate());
+ const el=document.createElement("div");el.className="cal-pop";el.btn=btn;el.setAttribute("role","dialog");el.setAttribute("aria-label",btn.getAttribute("aria-label"));CAL=el;document.body.appendChild(el);
+ const back=()=>{closeCal();btn.focus({preventScroll:true})},set=v=>{tx.value=v;tx.classList.remove("bad");if(cb)cb(v);else ST.rows[+tx.dataset.i][+tx.dataset.j]=v;draw();back()};
+ const paint=()=>{const y=at.getFullYear(),m=at.getMonth(),start=new Date(y,m,1-new Date(y,m,1).getDay()),cur=iso(at);let h=`<div class="ch"><button type="button" data-n="-1" aria-label="Previous month">‹</button><b aria-live="polite">${at.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button type="button" data-n="1" aria-label="Next month">›</button></div><div class="cg">`+"SMTWTFS".split("").map(d=>`<i aria-hidden="true">${d}</i>`).join("");
+  for(let k=0;k<42;k++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),z=iso(d),on=sel&&z===iso(sel);h+=`<button type="button" data-d="${z}" tabindex="${z===cur?0:-1}" aria-label="${d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}" aria-pressed="${!!on}"${z===today?' aria-current="date"':""} class="${d.getMonth()!==m?"o ":""}${on?"s ":""}${z===today?"t":""}">${d.getDate()}</button>`}
+  el.innerHTML=h+`</div><div class="cf"><button type="button" data-t>Today</button><button type="button" data-c>Clear</button></div>`},day=()=>el.querySelector('.cg [tabindex="0"]').focus({preventScroll:true});
+ // Moves by days or by months. A shorter month stops at its last day.
+ const go=(d,n)=>{const y=at.getFullYear(),m=at.getMonth();at=n?new Date(y,m+n,Math.min(at.getDate(),new Date(y,m+n+1,0).getDate())):new Date(y,m,at.getDate()+d);paint()};
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.n){const n=b.dataset.n;go(0,+n);el.querySelector(`[data-n="${n}"]`).focus()}else if(b.dataset.d)set(b.dataset.d);else if("t" in b.dataset)set(today);else if("c" in b.dataset)set("")};
+ el.onkeydown=e=>{if(e.key==="Escape"){e.stopPropagation();back();return}
+  if(e.key==="Tab"){const l=[...el.querySelectorAll('button:not([tabindex="-1"])')],i=l.indexOf(document.activeElement);e.preventDefault();l[(i+(e.shiftKey?-1:1)+l.length)%l.length].focus();return}
+  if(!e.target.dataset.d)return;const w=at.getDay(),k={ArrowLeft:[-1],ArrowRight:[1],ArrowUp:[-7],ArrowDown:[7],Home:[-w],End:[6-w],PageUp:[0,-1],PageDown:[0,1]}[e.key];if(k){e.preventDefault();go(...k);day()}};
+ paint();const r=btn.getBoundingClientRect(),h=el.offsetHeight;el.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-h-8))+"px";el.style.left=Math.max(8,Math.min(r.right-248,innerWidth-260))+"px";day()}
 document.addEventListener("mousedown",e=>{if(CAL&&!CAL.contains(e.target)&&!e.target.closest("[data-cal]"))closeCal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCal()});
-$("fit").onclick=()=>{ST.rs=ST.re=ST.rst=ST.ret="";tmUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value="";i.classList.remove("bad")});draw();note("Timeline now fits all events.")};
-$("rng").addEventListener("input",e=>{const t=e.target;if(t.dataset.rt){ST[t.dataset.rt]=okT(t.value);draw();return}if(!t.dataset.r)return;ST[t.dataset.r]=t.value;t.classList.toggle("bad",!!t.value.trim()&&!pd(t.value));draw()});
+$("fit").onclick=()=>{ST.rs=ST.re=ST.rst=ST.ret="";tmUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=""});draw();note("Timeline now fits all events.")};
+$("rng").addEventListener("input",e=>{const t=e.target;if(t.dataset.rt){ST[t.dataset.rt]=okT(t.value);draw();return}if(!t.dataset.r)return;ST[t.dataset.r]=t.value;draw()});
 $("rng").addEventListener("change",e=>{const t=e.target,d=pd(t.value);if(t.dataset.r&&d){t.value=iso(d);ST[t.dataset.r]=t.value;draw()}});
 $("rng").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const t=b.parentNode.querySelector("[data-r]");openCal(b,t,v=>{ST[t.dataset.r]=v})});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-ws]");if(b)openWs(b)});
@@ -862,9 +880,9 @@ $("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)r
  (document.querySelector(`#rows [data-del="${Math.min(+i,ST.rows.length-1)}"]`)||$("add")).focus({preventScroll:true});
  // Its status may have been renamed by the time it comes back.
  undoable(`Deleted “${r[0]||"Untitled event"}”.`,()=>{if(k&&ST.cats.includes(k))r[3]=k.n;const at=Math.min(+i,ST.rows.length);ST.rows.splice(at,0,r);return()=>document.querySelector(`#rows [data-del="${at}"]`)})});
-$("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]]);rows();draw()};
+$("add").onclick=()=>{ST.rows.push(["New event",iso(new Date()),"","",WF?[WF]:[]]);rows();draw();const t=$("rows").lastElementChild.querySelector("input");t.focus();t.select()};
 $("sort").onclick=()=>{ST.rows.sort((a,b)=>(span(a).a||0)-(span(b).a||0));rows();draw()};
-$("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;const was=ST.rows,n=was.length;ST.rows=[];rows();draw();
+$("clear").onclick=async()=>{if(!await askEvents("Clear all events?","Clear all events"))return;const was=ST.rows,n=was.length;ST.rows=[];rows();draw();$("add").focus({preventScroll:true});
  undoable(`Cleared ${n} event${n===1?"":"s"}.`,()=>{ST.rows=was.concat(ST.rows)})};
 // Adds pasted rows, or puts them in place of the current events after asking. The untouched example is replaced without asking.
 // Up to three names, then how many more.
@@ -883,10 +901,11 @@ $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
 // Pasted rows that name workstreams turn them on, so nothing pasted is hidden.
 function wsShow(l){if(l.some(r=>rws(r).length))ST.ws="1"}
 let UNT=0;
-function note(t){clearTimeout(UNT);$("msg").classList.remove("un");$("msg").textContent=t}
+function note(t){clearTimeout(UNT);const m=$("msg");m.classList.remove("un");m.textContent=t;if(!t)return;
+ const r=m.getBoundingClientRect();if(r.top>=0&&r.bottom<=innerHeight-(innerWidth>900?37:0))return;m.classList.add("un");UNT=setTimeout(()=>m.classList.remove("un"),20000)}
 // Deletions that can be undone, newest last. Each one puts back only what it removed, so later edits are kept.
 const UNDO=[];
-function undoable(text,back){UNDO.push({text,back});if(UNDO.length>50)UNDO.shift();note(text+" ");const m=$("msg"),b=document.createElement("button");b.type="button";b.textContent="Undo";b.onclick=undo;m.classList.add("un");m.append(b);
+function undoable(text,back){UNDO.push({text,back});if(UNDO.length>50)UNDO.shift();note(text+" ");clearTimeout(UNT);const m=$("msg"),b=document.createElement("button");b.type="button";b.textContent="Undo";b.onclick=undo;m.classList.add("un");m.append(b);
  // The message goes after 20 seconds, unless someone is on its button. Ctrl+Z still works after that.
  const hide=()=>{if(m.contains(document.activeElement)||m.matches(":hover"))UNT=setTimeout(hide,5000);else note("")};UNT=setTimeout(hide,20000)}
 function undo(){const u=UNDO.pop();if(!u)return;const el=u.back();catUI();rows();draw();note("Undone: "+u.text);if(document.activeElement===document.body){const t=el&&el()||$("add");t.focus({preventScroll:!el})}}
