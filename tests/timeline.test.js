@@ -816,3 +816,51 @@ test("undo: the message is in sight on a phone and beside a tall chart", async (
     assert.equal((await names(p)).length, 35);
   }
 });
+
+test("dates can be picked with the keyboard, and the focus comes back", async () => {
+  const p = await open(), focus = () => p.evaluate(() => document.activeElement.dataset.d || document.activeElement.getAttribute("aria-label"));
+  await p.locator("#rows .cal").nth(1).focus();
+  await p.keyboard.press("Enter");
+  assert.equal(await focus(), await p.evaluate(() => ST.rows[0][1]), "an empty end opens on the start date");
+  const start = await focus(), plus = n => p.evaluate(([d, n]) => iso(new Date(pd(d).getFullYear(), pd(d).getMonth(), pd(d).getDate() + n)), [start, n]);
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("ArrowRight");
+  assert.equal(await focus(), await plus(8));
+  await p.keyboard.press("Enter");
+  assert.equal(await p.evaluate(() => ST.rows[0][2]), await plus(8));
+  assert.equal(await focus(), "Pick end date, Kickoff");
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.locator(".cal-pop").count(), 0);
+  assert.equal(await focus(), "Pick end date, Kickoff");
+  assert.deepEqual(p.errors, []);
+});
+
+test("repeated controls name their event or category, and follow a rename", async () => {
+  const p = await open(), labels = s => p.locator(s).evaluateAll(l => l.map(e => e.getAttribute("aria-label")));
+  for (const s of ["#rows select", "#rows [data-del]", "#rows .cal", "#cats [data-dk]"]) { const l = await labels(s); assert.equal(new Set(l).size, l.length, s); }
+  await p.locator("#rows [data-j='0']").first().fill("Launch");
+  assert.equal((await labels("#rows [data-del]"))[0], "Delete event, Launch");
+  assert.match(await p.locator("#stage svg").first().getAttribute("aria-label"), /^Project timeline, Milestone line, 10 events$/);
+});
+
+test("Add row goes to the new event's name, and an unreadable timeline date says so", async () => {
+  const p = await open();
+  await p.locator("#add").click();
+  await p.keyboard.type("Retro");
+  assert.equal((await names(p)).at(-1), "Retro");
+  await p.locator("#tl_rs").fill("soon");
+  assert.equal(await p.locator("#rngm").isVisible(), true);
+  await p.locator("#tl_rs").fill("2026-09-01");
+  assert.equal(await p.locator("#rngm").isVisible(), false);
+});
+
+test("the compact event list and the chart fit without cutting anything off", async () => {
+  const p = await open();
+  for (const ws of ["1", "0"]) {
+    await p.evaluate(v => { ST.ws = v; rows(); draw(); }, ws);
+    assert.deepEqual(await p.locator("#rows .dt input").evaluateAll(l => l.filter(e => e.value && e.scrollWidth > e.clientWidth + 1).map(e => e.value)), []);
+  }
+  await p.setViewportSize({ width: 1024, height: 768 });
+  assert.equal(await p.evaluate(() => stage.scrollWidth - stage.clientWidth), 0);
+});
