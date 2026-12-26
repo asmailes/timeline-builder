@@ -442,6 +442,15 @@ function pd(s,dayFirst){s=String(s||"").trim().replace(/(\d)(T|,?\s+)\d{1,2}:\d{
  if(m=s.match(/^([a-z]+)\.?[\s-]+(\d{1,2})(?:st|nd|rd|th)?,?[\s-]+(\d{4})$/i))return mon(m[1])?mk(m[3],mon(m[1]),m[2]):null;
  if(m=s.match(/^([a-z]+)\.?,?(?:[\s-]+(\d{4})|-(\d{2}))$/i))return mon(m[1])?mk(m[2]||m[3],mon(m[1]),1):null;
  return null}
+// Also reads what people type or paste without a full date. "Jan 5" gets the year that fits: on or after "from" (the event's start), on or before "to" (its end),
+// or else the year of "ref", or the next year if that would be over six months earlier. "Q2 2027" is the quarter's first day, or its last day for an end date.
+function pdl(s,{end,from,to,ref,dayFirst}={}){const d=pd(s,dayFirst);if(d)return d;s=String(s||"").trim().replace(/(\d)(T|,?\s+)\d{1,2}:\d{2}.*$/i,"$1").replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i,"");let m,mo,day,q;
+ const r=ref||new Date(),near=mk=>{const y=(from||to||r).getFullYear(),l=(to?[y-4,y-3,y-2,y-1,y]:[y,y+1,y+2,y+3,y+4]).map(mk).filter(Boolean);return(to&&!from?l.filter(t=>t<=to).pop():l.find(t=>from?t>=from:t>=new Date(r.getFullYear(),r.getMonth()-6,r.getDate())))||null};
+ if((m=s.match(/^q([1-4])(?:[\s,\/-]*(?:fy)?['’]?(\d{4}|\d{2}))?$/i))||(q=s.match(/^(\d{4})[\s\/-]*q([1-4])$/i))){const n=+(m?m[1]:q[2]),y=m?m[2]&&(+m[2]<100?2000+ +m[2]:+m[2]):+q[1],mk=y=>end?new Date(y,n*3,0):new Date(y,n*3-3,1);return y?mk(y):near(mk)}
+ if(m=s.match(/^([a-z]{3,})\.?[\s-]+(\d{1,2})(?:st|nd|rd|th)?$/i)){mo=m[1];day=+m[2]}else if(m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3,})\.?$/i)){mo=m[2];day=+m[1]}else return null;
+ mo=MONTHS.findIndex(x=>x.startsWith(mo.toLowerCase()));return mo<0?null:near(y=>{const t=new Date(y,mo,day);return t.getMonth()===mo&&t.getDate()===day?t:null})}
+// A date typed into an event: j is 1 for its start and 2 for its end. A start with no end goes by the event above it.
+function typed(v,row,j){if(j===2)return pdl(v,{end:true,from:pd(row[1])});const at=ST.rows.indexOf(row);return pdl(v,{to:pd(row[2]),ref:at>0&&pd(ST.rows[at-1][1])})}
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const TM=()=>ST.tm==="1";
 const at=(d,t)=>d&&t?new Date(d.getFullYear(),d.getMonth(),d.getDate(),+t.slice(0,2),+t.slice(3)):d;
@@ -679,6 +688,8 @@ function build(live){let hits="";
   // Longer ranges are drawn first, so a shorter one inside them stays visible.
   body+=pl.filter(p=>p.e.b).sort((p,q)=>(q.e.b-q.e.a)-(p.e.b-p.e.a)).map(({e,px})=>{const d=D(e.s),w=Math.max(x(e.b)-px,3),h=THICK?(d?10:12):14;
    return(d&&THICK?`<rect x="${px}" y="${ay-8}" width="${w}" height="16" rx="8" fill="${c.bg}"/>`:"")+`<rect x="${px}" y="${ay-h/2}" width="${d&&THICK?Math.max(w-3,1):w}" height="${h}" rx="${h/2}" fill="${d?c.bg:col(e.s)}" stroke="${d?col(e.s):c.bg}" stroke-width="2" ${d?'stroke-dasharray="5 4"':""}/>`+ARR(e,px,x(e.b),ay,9)}).join("");
+  // Click areas in date order, a longer range before a shorter one that starts with it, so the one on top is the one you see.
+  box.slice().sort((p,q)=>p.px-q.px||(q.e.b||q.e.a)-(p.e.b||p.e.a)).forEach(({e,px,y0,h,x0,x1})=>hit(e,[x0-4,x1+4,y0-4,y0+h-2],[px-12-(e.cl?6:0),Math.max(px+12,e.b?x(e.b)+(e.cr?17:2):0),ay-13,ay+13]));
   const dots=[],txt=[];
   box.sort((p,q)=>p.px-q.px).forEach(({e,px,up,y0,h,sl,x0,x1,end,ln,t2})=>{const d=D(e.s),tx=end?x1:x0,n2=ln.length>1;
    body+=`<line x1="${px}" x2="${px}" y1="${ay+(up?-11:11)}" y2="${up?ay-len(sl[1]):ay+len(sl[1])}" stroke="${c.tx}" stroke-width="1.5" opacity=".45"/>`;
@@ -737,7 +748,7 @@ let EV=null;
 const evEls=i=>[...document.querySelectorAll(`#stage [data-ev="${i}"]`)];
 function evUI(){document.querySelectorAll("#stage [data-ev]").forEach(g=>{const r=ST.rows[+g.dataset.ev],{a,b,at,bt}=span(r),say=(d,t)=>fd(d)+(t?" "+ft(d):"");g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-haspopup","dialog");
   g.setAttribute("aria-label",`Edit ${r[0]}, ${say(a,at)}${b&&b>a?" to "+say(b,bt):""}, ${CT(stat(r[3],a,b,at||bt)).n}`);const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent="Edit this event";g.prepend(t)});
- if(!EV)return;const i=ST.rows.indexOf(EV.row);if(i<0||ST.view==="line")closeEv();else evEls(i).forEach(g=>g.classList.add("on"))}
+ if(!EV)return;const i=ST.rows.indexOf(EV.row);if(i<0)closeEv();else evEls(i).forEach(g=>g.classList.add("on"))}
 function closeEv(back){if(!EV)return;const{el,row,n}=EV;EV=null;closeCal();closePop(el);const l=evEls(ST.rows.indexOf(row));l.forEach(g=>g.classList.remove("on"));if(back&&l.length)(l[n]||l[0]).focus()}
 function openEv(g,box){const i=+g.dataset.ev,row=ST.rows[i],n=evEls(i).indexOf(g),q=box.getBoundingClientRect(),was=EV&&EV.row===row;
  // Leaving a field in the list or another popup saves it and redraws the chart, so that happens before this opens.
@@ -747,7 +758,7 @@ function openEv(g,box){const i=+g.dataset.ev,row=ST.rows[i],n=evEls(i).indexOf(g
  el.innerHTML=`<label for="ev_n">Event</label><input id="ev_n" data-j="0" value="${esc(row[0])}"><div class="g2"><div><label>Start</label>${dt(i,1,row[1],"yyyy-mm-dd","Start")}${time(0,"Start time")}</div><div><label>End</label>${dt(i,2,row[2],TM()?"Same day":"Optional","End")}${time(1,"End time")}</div></div><label for="ev_s">Status</label><select id="ev_s" data-j="3">${statusOpts(row)}</select><p class="wer" role="status"></p>`;
  const f=j=>el.querySelector(`[data-j="${j}"]`),early=()=>endsEarly(row),marks=()=>{const on=early();f(2).classList.toggle("bad",on);const t=el.querySelector('[data-t="1"]');if(t)t.classList.toggle("bad",on)};
  // Saves one field. A name or date that can't be used goes back to what it was, because the event would drop off the chart.
- const put=t=>{const at=ST.rows.indexOf(row);if(at<0)return;const j=+t.dataset.j,v=t.value.trim(),d=j===1||j===2?pd(v):null;
+ const put=t=>{const at=ST.rows.indexOf(row);if(at<0)return;const j=+t.dataset.j,v=t.value.trim(),d=j===1||j===2?typed(v,row,j):null;
   let m=j===0&&!v?"An event needs a name, so it wasn't changed.":j===1&&!v?"An event needs a start date, so it wasn't changed.":(j===1||j===2)&&v&&!d?"That date isn't readable, so it wasn't changed. Use yyyy-mm-dd.":"";
   if(!m){row[j]=d?iso(d):v;const s=$("rows").querySelector(`[data-i="${at}"][data-j="${j}"]`);if(s)s.value=row[j];if(!j){el.setAttribute("aria-label",`Edit ${v}`);wsButtons()}draw()}
   t.value=row[j];check(m)};
@@ -831,20 +842,22 @@ function templateCsv(){const day=n=>{const d=new Date();d.setDate(d.getDate()+n)
  const data=ST.rows.length?ST.rows:[["Example milestone",day(-14),"",st(0),["Operations"]],["Example phase",day(7),day(49),st(1),["Operations","Integrations"]],["Example launch",day(63),"",st(2),[]]];
  return "\ufeff"+[COLS.map(k=>k[0]),...data.map(r=>[r[0],...cellD(r),r[3],(r[4]||[]).join(", ")])].map(r=>r.map(v=>q(String(v||"").replace(/\s+/g," "))).join(",")).join("\r\n")+"\r\n"}
 
-// Reads pasted rows without changing the timeline: the events, any new categories they need, how many rows had no name or readable start date,
+// Reads pasted rows without changing the timeline ("day" says whether 5/6 puts the day first when the rows don't show it): the events, any new categories they need, how many rows had no name or readable start date,
 // the columns that weren't used, and any text without a heading that was taken as a new status (guess: its column and the names).
-function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
+function parseText(t,day){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9B7B00"],skip=/^(auto|n\/a|none|-|—)$/i,cats=[],lines=t.split(/\r?\n/).map(l=>l.split("\t").map(x=>x.trim())).filter(c=>c.some(x=>x)),hm=lines.length?headerMap(lines[0]):null;
  // One date like 25/12/2026 shows the whole paste puts the day first, unless another can only be month first.
- const nums=lines.flat().map(x=>x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}\b/)).filter(Boolean),dayFirst=nums.some(m=>+m[1]>12)&&!nums.some(m=>+m[2]>12),rd=x=>pd(x,dayFirst);
+ const nums=lines.flat().map(x=>x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}\b/)).filter(Boolean),sure=nums.some(m=>+m[1]>12)!==nums.some(m=>+m[2]>12),dayFirst=day!=null&&!sure?day:nums.some(m=>+m[1]>12)&&!nums.some(m=>+m[2]>12),rd=x=>pd(x,dayFirst);
+ // Dates without a year follow on from the row above. The first one read that way is kept to show how.
+ let prev=null,first="";const rl=(x,from,end)=>{const d=pdl(x,{dayFirst,end,from,ref:prev});if(d&&!first&&!rd(x))first=`${x} as ${fd(d)}`;return d};
  const find=n=>[...ST.cats,...cats].find(k=>k.n.toLowerCase()===n.toLowerCase());
  const extra=new Set(),guess={cols:new Set(),names:new Set()};
  const addCat=n=>{const k=find(n);if(k)return k.n;cats.push({n,c:palette[(ST.cats.length+cats.length)%palette.length],d:0});return n};
- const read=hm?cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":cells[i]||""),da=rd(a),db=rd(b);return l&&da?setT([l,iso(da),db?iso(db):"",s&&!skip.test(s)?addCat(s):"",wsClean(w)],pt(a),pt(b)):null}
+ const read=hm?cells=>{const[l,a,b,s,w]=hm.map(i=>i<0?"":cells[i]||""),da=l&&rl(a),db=da&&rl(b,da,true);if(da)prev=da;return l&&da?setT([l,iso(da),db?iso(db):"",s&&!skip.test(s)?addCat(s):"",wsClean(w)],pt(a),pt(b)):null}
  :cells=>{
   // Five or more columns in the standard order: the fifth is the workstreams.
-  let ws=[];const over=cells.slice(5).flatMap((x,i)=>x?[i+5]:[]);if(cells.length>4&&cells[0]&&rd(cells[1])&&(!cells[2]||rd(cells[2]))){ws=skip.test(cells[4])?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
-  const dates=[],times=[],txt=[],at=[];let status="";cells.forEach((x,i)=>{if(!x||skip.test(x))return;const k=find(x),d=k?null:rd(x);if(k)status=k.n;else if(d){dates.push(iso(d));times.push(pt(x))}else{txt.push(x);at.push(i)}});
-  if(!txt[0]||!dates[0])return null;
+  let ws=[];const over=cells.slice(5).flatMap((x,i)=>x?[i+5]:[]);if(cells.length>4&&cells[0]&&pdl(cells[1])&&(!cells[2]||pdl(cells[2]))){ws=skip.test(cells[4])?[]:wsClean(cells[4]);cells=cells.slice(0,4)}
+  const dates=[],times=[],txt=[],at=[];let status="";cells.forEach((x,i)=>{if(!x||skip.test(x))return;const k=find(x),d=k?null:rd(x)||((i===1||i===2)&&txt.length?rl(x,dates[0]&&pd(dates[0]),!!dates[0]):null);if(k)status=k.n;else if(d){dates.push(iso(d));times.push(pt(x))}else{txt.push(x);at.push(i)}});
+  if(!txt[0]||!dates[0])return null;prev=pd(dates[0]);
   const isNew=!status&&txt[1]&&txt[1].length<30;if(isNew){status=addCat(txt[1]);guess.cols.add(at[1]);guess.names.add(status)}
   new Set([...at.slice(isNew?2:1),...over]).forEach(i=>extra.add(i));
   return setT([txt[0],dates[0],dates[1]||"",status,ws],times[0],times[1]||"")};
@@ -852,7 +865,9 @@ function parseText(t){const palette=["#E07B00","#8A3FFC","#D6246E","#0F9D9A","#9
  // Later rows find a status an earlier one added, so its column counts as used.
  guess.cols.forEach(i=>extra.delete(i));
  const unused=hm?lines[0].flatMap((h,i)=>h&&!hm.includes(i)&&body.some(c=>c[i])?[h]:[]):[...extra].sort((a,b)=>a-b).map(i=>"column "+(i+1));
- return{rows,cats,skipped:body.length-rows.length,unused,guess:guess.names.size?{cols:[...guess.cols].map(i=>i+1),names:[...guess.names]}:null}}
+ // 5/6/2027 could be May 6 or June 5. When nothing in the paste settles it, "swap" holds one such date and the same rows read the other way.
+ let swap=null;const eg=!sure&&nums.find(m=>+m[1]<=12&&+m[2]<=12&&m[1]!==m[2]&&+m[1]!==+m[2]);if(eg&&day==null){const o=parseText(t,!dayFirst).rows;if(o.length===rows.length&&o.some((r,i)=>r[1]!==rows[i][1]||r[2]!==rows[i][2]))swap={eg:eg[0],rows:o}}
+ return{rows,cats,first,swap,skipped:body.length-rows.length,unused,guess:guess.names.size?{cols:[...guess.cols].map(i=>i+1),names:[...guess.names]}:null}}
 
 // While a category is being renamed, its events are remembered here, so passing through another name (or none) doesn't mix them up.
 let REN=null;
@@ -899,11 +914,11 @@ document.addEventListener("mousedown",e=>{if(CAL&&!CAL.contains(e.target)&&!e.ta
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCal()});
 $("fit").onclick=()=>{ST.rs=ST.re=ST.rst=ST.ret="";tmUI();document.querySelectorAll("[data-r]").forEach(i=>{i.value=""});draw();note("Timeline now fits all events.")};
 $("rng").addEventListener("input",e=>{const t=e.target;if(t.dataset.rt){ST[t.dataset.rt]=okT(t.value);draw();return}if(!t.dataset.r)return;ST[t.dataset.r]=t.value;draw()});
-$("rng").addEventListener("change",e=>{const t=e.target,d=pd(t.value);if(t.dataset.r&&d){t.value=iso(d);ST[t.dataset.r]=t.value;draw()}});
+$("rng").addEventListener("change",e=>{const t=e.target,d=t.dataset.r&&(t.dataset.r==="re"?pdl(t.value,{end:true,from:pd(ST.rs)}):pdl(t.value,{to:pd(ST.re)}));if(d){t.value=iso(d);ST[t.dataset.r]=t.value;draw()}});
 $("rng").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const t=b.parentNode.querySelector("[data-r]");openCal(b,t,v=>{ST[t.dataset.r]=v})});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-ws]");if(b)openWs(b)});
 $("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;openCal(b,b.parentNode.querySelector("[data-j]"))});
-$("rows").addEventListener("change",e=>{const t=e.target;if(t.dataset.j==="1"||t.dataset.j==="2"){const d=pd(t.value);if(d){t.value=iso(d);ST.rows[+t.dataset.i][+t.dataset.j]=t.value;draw()}}});
+$("rows").addEventListener("change",e=>{const t=e.target;if(t.dataset.j==="1"||t.dataset.j==="2"){const r=ST.rows[+t.dataset.i],j=+t.dataset.j,d=typed(t.value,r,j);if(d){t.value=r[j]=iso(d);draw()}}});
 $("rows").addEventListener("paste",e=>{const t=e.clipboardData.getData("text");if(!/\t|\n/.test(t.trim()))return;const p=parseText(t);if(p.rows.length){e.preventDefault();takeRows(p,false)}});
 $("rows").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;const[r]=ST.rows.splice(+i,1),k=ST.cats.find(k=>k.n===r[3]);rows();draw();
  // The next event's delete button takes the focus, so the keyboard keeps its place.
@@ -924,7 +939,11 @@ async function takeRows(p,app){const n=p.rows.length,s=p.skipped,left=s?` Skippe
  if(!n){note("No rows found. Each row needs an event name and a date.");return}
  if(!app&&!FRESH&&ST.rows.length&&!await askEvents(`Replace all events with ${n} pasted row${n===1?"":"s"}?`,"Replace all events")){note("Your events weren't changed. To keep them and add rows, use Import from a spreadsheet, then Add to events.");return}
  const g=p.guess,read=(p.unused.length?` Not used: ${few(p.unused)}.`:"")+(g?` Read column ${g.cols.join(" and ")} as Status: ${few(g.names)}. Add a heading row to change that.`:"");
- noUndo();dropExampleTitle(app);WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();note(`Loaded ${n} row${n===1?"":"s"}.`+left+read+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":""))}
+ noUndo();dropExampleTitle(app);WF=null;ST.cats.push(...p.cats);ST.rows=app?ST.rows.concat(p.rows):p.rows;wsShow(p.rows);wsTidy();catUI();rows();draw();const said=`Loaded ${n} row${n===1?"":"s"}.`+left+read+(p.first?` Read ${p.first}.`:"")+(!TM()&&p.rows.some(r=>r[6])?" Their times are kept. Turn on Hours and minutes to show them.":"");
+ if(p.swap)readAs(p.rows,p.swap,false,said+" ");else note(said)}
+// Says how dates like 5/6/2027 were read, with a button to read them the other way. Dates changed since then are kept.
+function readAs(rs,{eg,rows:o},day,said,was=rs.map(r=>[r[0],r[1],r[2]])){offer(`${said}Read ${eg} as ${fs(pd(eg,day))}.`,day?"Read month first":"Read day first",()=>{
+ rs.forEach((r,i)=>[1,2].forEach(j=>{if(r[j]===was[i][j])r[j]=o[i][j]}));rows();draw();readAs(rs,{eg,rows:was},!day,"",o);$("msg").querySelector("button").focus({preventScroll:true})})}
 const doPaste=app=>takeRows(parseText($("paste").value),app);
 $("tpl").onclick=()=>save_(dlName("events","csv"),new Blob([templateCsv()],{type:"text/csv;charset=utf-8"}));
 $("pbtn").onclick=()=>doPaste(false);$("pabtn").onclick=()=>doPaste(true);
@@ -935,7 +954,9 @@ function note(t){clearTimeout(UNT);const m=$("msg");m.classList.remove("un");m.t
  const r=m.getBoundingClientRect();if(r.top>=0&&r.bottom<=innerHeight-(innerWidth>900?37:0))return;m.classList.add("un");UNT=setTimeout(()=>m.classList.remove("un"),20000)}
 // Deletions that can be undone, newest last. Each one puts back only what it removed, so later edits are kept.
 const UNDO=[];
-function undoable(text,back){UNDO.push({text,back});if(UNDO.length>50)UNDO.shift();note(text+" ");clearTimeout(UNT);const m=$("msg"),b=document.createElement("button");b.type="button";b.textContent="Undo";b.onclick=undo;m.classList.add("un");m.append(b);
+function undoable(text,back){UNDO.push({text,back});if(UNDO.length>50)UNDO.shift();offer(text,"Undo",undo)}
+// A message with a button.
+function offer(text,label,fn){note(text+" ");clearTimeout(UNT);const m=$("msg"),b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;m.classList.add("un");m.append(b);
  // The message goes after 20 seconds, unless someone is on its button. Ctrl+Z still works after that.
  const hide=()=>{if(m.contains(document.activeElement)||m.matches(":hover"))UNT=setTimeout(hide,5000);else note("")};UNT=setTimeout(hide,20000)}
 function undo(){const u=UNDO.pop();if(!u)return;const el=u.back();catUI();rows();draw();note("Undone: "+u.text);if(document.activeElement===document.body){const t=el&&el()||$("add");t.focus({preventScroll:!el})}}

@@ -642,7 +642,7 @@ test("chart editing: moving from one field, event or lane label to another saves
 
 test("chart editing: downloads have no click layer", async () => {
   const p = await open(PLAN);
-  for (const v of ["gantt", "lanes"]) {
+  for (const v of ["gantt", "lanes", "line"]) {
     await p.locator(`[data-view="${v}"]`).click();
     assert.ok(await p.locator("#stage [data-ev]").count() >= 3);
     assert.ok(!/data-ev|transparent/.test(await p.evaluate(() => svgText() + build())), v);
@@ -932,5 +932,54 @@ test("Milestone line: the dashed Today line, the years, and labels that stay apa
   assert.deepEqual(got.off, [0, false]);
   assert.deepEqual(got.short.sort(), ["2026", "2027", "Feb 5 – Mar 1", "Nov 5"]);
   assert.deepEqual(got.long.sort(), ["Feb 5, 2027 – Mar 1, 2028", "Nov 5, 2026"]);
+  assert.deepEqual(p.errors, []);
+});
+
+test("chart editing: events on the Milestone line open from their name or marker", async () => {
+  const p = await open(PLAN), box = p.getByRole("dialog");
+  await p.locator('[data-view="line"]').click();
+  for (const part of [0, 1]) { await ev(p, "Build").locator("rect").nth(part).click(); await p.getByRole("dialog", { name: "Edit Build" }).waitFor(); await p.keyboard.press("Escape"); }
+  await p.keyboard.press("Enter");
+  await box.getByLabel("End", { exact: true }).fill("May 4"); await p.keyboard.press("Enter");
+  assert.equal((await row(p, "Build"))[2], "2026-05-04", "an end without a year follows the start");
+  assert.equal(await box.count(), 1, "stays open after a change");
+  await p.keyboard.press("Escape");
+  // A short event inside a longer one can still be clicked on the line itself.
+  await p.evaluate(() => { ST.rows = [["Long", "2026-01-01", "2026-12-01", "", []], ["Short", "2026-05-01", "2026-06-15", "", []]]; rows(); draw(); });
+  await ev(p, "Short").locator("rect").last().click();
+  await p.getByRole("dialog", { name: "Edit Short" }).waitFor();
+  assert.deepEqual(p.errors, []);
+});
+
+test("dates: a missing year and quarters are filled in", async () => {
+  const p = await open(), got = await p.evaluate(() => {
+    const d = (s, o) => { const r = pdl(s, o); return r && iso(r); }, ref = new Date(2026, 11, 26), from = new Date(2026, 10, 20);
+    return [d("Jan 5", { ref }), d("5 Jan", { ref }), d("Mon, Nov 9th", { ref }), d("Feb 3", { from }), d("Dec 1", { from, end: true }), d("Nov 20", { from }), d("Dec 1", { to: new Date(2027, 1, 1) }), d("Feb 29", { ref }),
+      d("Q2 2027"), d("Q2 2027", { end: true }), d("2027 Q4", { end: true }), d("q1 '28"), d("Q1", { ref }), d("Phase 1"), d("Room 101"), d("Feb 31", { ref }), d("Q5 2027"), d("May"), d("")];
+  });
+  assert.deepEqual(got, ["2027-01-05", "2027-01-05", "2026-11-09", "2027-02-03", "2026-12-01", "2026-11-20", "2026-12-01", "2028-02-29", "2027-04-01", "2027-06-30", "2027-12-31", "2028-01-01", "2027-01-01", null, null, null, null, null, null]);
+});
+
+test("import: rows without years stay in order, and quarters work with or without headings", async () => {
+  const p = await open(), rows = t => p.evaluate(t => { const r = parseText(t); return [r.rows.map(x => x.slice(0, 3).join(" ")), r.first]; }, t);
+  assert.deepEqual(await rows("Event\tStart\tEnd\nA\tNov 1, 2026\tJan 5\nB\tFeb 3\t\nC\tOct 1\t\nD\tJan 9\t"), [["A 2026-11-01 2027-01-05", "B 2027-02-03 ", "C 2027-10-01 ", "D 2028-01-09 "], "Jan 5 as Jan 5, 2027"]);
+  assert.deepEqual(await rows("Q2 2027\tQ2 2027\tQ3 2027"), [["Q2 2027 2027-04-01 2027-09-30"], "Q2 2027 as Apr 1, 2027"]);
+  assert.deepEqual(await rows("Plan\t2027-01-01\t2027-02-01"), [["Plan 2027-01-01 2027-02-01"], ""]);
+  assert.deepEqual(p.errors, []);
+});
+
+test("import: 5/6/2027 says how it was read and can be read the other way", async () => {
+  const p = await open(), said = () => p.locator("#msg").textContent(), dates = () => p.evaluate(() => ST.rows.map(r => r[1]));
+  const load = t => p.evaluate(t => { ST.rows = []; $("paste").value = t; $("pbtn").click(); }, t);
+  await load("Event\tStart\nA\t5/6/2027\nB\t7/8/2027\nC\t2027-09-01");
+  assert.match(await said(), /^Loaded 3 rows\. Read 5\/6\/2027 as May 6\. Read day first$/);
+  await p.evaluate(() => { ST.rows[1][1] = "2027-12-12"; });
+  await p.getByRole("button", { name: "Read day first" }).click();
+  assert.deepEqual(await dates(), ["2027-06-05", "2027-12-12", "2027-09-01"], "a date changed since then is kept");
+  assert.match(await said(), /^Read 5\/6\/2027 as Jun 5\./);
+  await p.getByRole("button", { name: "Read month first" }).click();
+  assert.deepEqual(await dates(), ["2027-05-06", "2027-12-12", "2027-09-01"]);
+  // Another date settles it, or there is nothing to settle.
+  for (const t of ["Event\tStart\nA\t5/6/2027\nB\t25/6/2027", "Event\tStart\nA\t5/6/2027\nB\t6/25/2027", "Event\tStart\nA\t5/5/2027"]) { await load(t); assert.ok(!/Read/.test(await said()), t); }
   assert.deepEqual(p.errors, []);
 });
